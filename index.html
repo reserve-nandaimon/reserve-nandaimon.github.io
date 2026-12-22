@@ -863,7 +863,7 @@
     const want = params.store || DEFAULT_STORE
     fixedStore = config.stores.find((s) => s.name === want || s.en === want) || null
     // まだネット予約を始めていないお店のリンクから来たときは、「準備中」を出す（ほかのお店の予約画面は出さない）
-    state.notOpen = !!params.store && !fixedStore
+    state.notOpen = (!!params.store || !!HOST_STORE[location.hostname]) && !fixedStore
     // 始めているお店が1つだけなら、そのお店に決まった画面にする
     if (!fixedStore && !state.notOpen && config.stores.length === 1) fixedStore = config.stores[0]
     if (fixedStore) {
