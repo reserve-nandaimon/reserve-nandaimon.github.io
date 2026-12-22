@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ネット予約</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f7f4ef; --paper-2: #efeae2; --card: #fffdfa; --ink: #1b2533; --sub: #7b746a; --faint: #b9b1a6; --line: #e3ddd3;
+    --accent: #9c3d26;
+    /* 背景（藍）と、その上にじかにのる文字の色 */
+    --bg: #1f2b3a; --on-bg: #eef0f2; --on-bg-sub: #9aa7b6; --on-bg-line: rgba(238,240,242,.28);
+    --sans: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.7; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 56px; }
+
+  header { padding: 44px 0 30px; color: var(--on-bg); text-align: center; }
+  .eyebrow { font-size: 11px; letter-spacing: .4em; color: var(--on-bg-sub); margin: 0 0 12px; }
+  h1 { font-weight: 600; font-size: clamp(24px, 8vw, 34px); letter-spacing: .12em; margin: 0; line-height: 1.3; }
+  /* 長い店名（例：Yakiniku Nandaimon Shinmachi）は少し小さく */
+  h1.long { font-size: clamp(22px, 6.6vw, 30px); }
+  /* 英語の2行目（Reservation）は小さく、店名を引き立てる */
+  h1 .t2 { display: block; font-size: 15px; font-weight: 500; letter-spacing: .3em; color: var(--on-bg-sub); margin-top: 10px; text-transform: uppercase; }
+  .rule { width: 32px; height: 1px; background: var(--on-bg); margin: 18px auto 14px; }
+  .lead { color: var(--on-bg-sub); font-size: 14px; margin: 0; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 2px; padding: 22px 20px; margin-bottom: 14px; }
+  .step { display: flex; align-items: baseline; gap: 10px; font-weight: 600; font-size: 21px; letter-spacing: .12em; margin-bottom: 18px; }
+  .step .n { font-size: 15px; color: var(--accent); letter-spacing: .08em; font-weight: 500; }
+  label { display: block; font-weight: 600; font-size: 15px; letter-spacing: .06em; margin: 16px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  .req { font-size: 10px; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 5px; margin-left: 8px; font-weight: 500; letter-spacing: .1em; vertical-align: 1px; }
+  .opt { font-size: 11px; color: var(--sub); margin-left: 8px; font-weight: 400; }
+  input, select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); transition: border-color .2s; }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); }
+  select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%); background-position: calc(100% - 20px) 52%, calc(100% - 15px) 52%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 40px; }
+  textarea { min-height: 80px; resize: vertical; }
+
+  .stores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .slots > p { grid-column: 1 / -1; margin: 0; }
+  .chip { font: inherit; font-size: 15px; padding: 11px 6px 9px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); cursor: pointer; text-align: center; transition: all .2s; }
+  .stores .chip { font-size: 17px; letter-spacing: .14em; padding: 14px 6px; }
+  .slots .chip { font-size: 18px; letter-spacing: .04em; line-height: 1.3; }
+  .chip small { display: block; font-size: 11px; letter-spacing: .06em; color: var(--sub); margin-top: 2px; }
+  .chip small.few { color: var(--accent); }
+  .chip:hover:not(:disabled) { border-color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .chip[aria-pressed="true"] small { color: var(--paper); opacity: .8; }
+  .chip:disabled { background: var(--paper-2); border-color: var(--paper-2); color: var(--faint); cursor: not-allowed; }
+  .chip:disabled small { color: var(--faint); }
+  .note { font-size: 13px; color: var(--sub); margin: 8px 0 0; }
+
+  /* 月のカレンダー */
+  .cal { border: 1px solid var(--line); border-radius: 2px; background: #fff; padding: 12px 10px 10px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-title { font-size: 19px; font-weight: 600; letter-spacing: .12em; }
+  .cal-nav { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; display: grid; place-content: center; transition: border-color .2s; }
+  .cal-nav::before { content: ""; width: 7px; height: 7px; border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: translateX(2px) rotate(45deg); }
+  .cal-nav.next::before { transform: translateX(-2px) rotate(-135deg); }
+  .cal-nav:hover:not(:disabled) { border-color: var(--ink); }
+  .cal-nav:disabled { opacity: .25; cursor: not-allowed; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .cal-w { font-size: 11px; color: var(--sub); letter-spacing: .1em; padding: 4px 0 6px; }
+  .cal-w.sun, .cal-day.sun { color: var(--accent); }
+  .cal-w.sat, .cal-day.sat { color: #3b5f8a; }
+  .cal-day { font: inherit; font-size: 17px; aspect-ratio: 1 / 1; max-height: 48px; width: 100%; border: 1px solid transparent; border-radius: 2px; background: transparent; color: var(--ink); cursor: pointer; display: grid; place-content: center; padding: 0; position: relative; transition: all .15s; }
+  .cal-day:hover:not(:disabled) { border-color: var(--ink); }
+  .cal-day.today::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; opacity: .6; }
+  .cal-day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .cal-day:disabled { color: var(--faint); cursor: not-allowed; text-decoration: line-through; text-decoration-color: var(--line); }
+  .walkin { font-size: 13px; line-height: 1.7; margin: 14px 0 0; padding: 14px 14px; border-radius: 10px; background: #f3efe6; color: var(--ink, #333); }
+  .walkin .nb { display: inline-block; }
+  .walkin.stay b { font-size: 15px; }
+  .walkin b { font-weight: 700; font-size: 17px; line-height: 1.6; display: inline-block; padding: 2px 0; }
+  .cal-picked { font-size: 13px; margin: 10px 2px 0; color: var(--sub); }
+  .cal-picked b { color: var(--ink); font-weight: 600; font-size: 18px; letter-spacing: .06em; }
+
+  .policy { background: var(--paper); border-left: 2px solid var(--accent); padding: 14px 16px; font-size: 14px; line-height: 1.9; }
+  .policy b { color: var(--accent); }
+  .check { display: flex; gap: 12px; align-items: center; font-weight: 500; margin-top: 16px; cursor: pointer; user-select: none; }
+  .check input { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; padding: 0; margin: 0; flex: none; border: 1px solid var(--faint); border-radius: 2px; background: #fff; display: grid; place-content: center; cursor: pointer; }
+  .check input::after { content: ""; width: 11px; height: 5px; border-left: 1.5px solid var(--paper); border-bottom: 1.5px solid var(--paper); transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+  .check input:checked { background: var(--ink); border-color: var(--ink); }
+  .check input:checked::after { opacity: 1; }
+
+  .btn { display: block; width: 100%; font: inherit; font-size: 17px; font-weight: 600; letter-spacing: .2em; padding: 18px; border: 0; border-radius: 2px; background: var(--paper); color: var(--ink); cursor: pointer; transition: opacity .2s; }
+  .btn:disabled { opacity: .3; cursor: not-allowed; }
+  .missing { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fbe9e4; color: #8a2f1c; font-size: 14px; line-height: 1.7; }
+  .missing b { display: block; margin-bottom: 2px; }
+  .missing ul { margin: 0; padding-left: 1.2em; }
+  .need { outline: 2px solid #c8553d; outline-offset: 3px; border-radius: 6px; }
+  .btn.ghost { background: transparent; color: var(--on-bg); border: 1px solid var(--on-bg-line); font-weight: 500; margin-top: 10px; }
+  .error { color: #f3a48f; font-size: 14px; margin: 10px 0 0; min-height: 1em; text-align: center; }
+  .telrow { display: flex; gap: 8px; }
+  .telrow select { flex: none; width: 118px; padding-left: 10px; padding-right: 22px; text-overflow: ellipsis; }
+  .telrow input { flex: 1; min-width: 0; }
+  .check.small { font-weight: 400; font-size: 14px; margin-top: 10px; gap: 10px; }
+  .field-error { color: var(--accent); font-size: 12px; margin-top: 4px; }
+
+  dl { margin: 0; }
+  .row { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .row:first-child { padding-top: 0; }
+  .row dt { flex: 0 0 5.5em; font-size: 13px; color: var(--sub); letter-spacing: .1em; padding-top: 2px; }
+  .row dd { margin: 0; flex: 1; word-break: break-all; }
+  .row dd.big { word-break: normal; font-size: 20px; font-weight: 600; letter-spacing: .06em; }
+
+  .done { text-align: center; padding: 34px 20px; }
+  .mark { width: 52px; height: 52px; margin: 0 auto 18px; border: 1px solid var(--ink); border-radius: 50%; display: grid; place-content: center; }
+  .mark::after { content: ""; width: 17px; height: 8px; border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: rotate(-45deg) translate(2px, -2px); }
+  .done h2 { font-weight: 600; font-size: 26px; letter-spacing: .14em; margin: 0 0 4px; }
+  .id-label { font-size: 10px; letter-spacing: .38em; color: var(--sub); margin: 26px 0 4px; }
+  .id { font-size: 30px; font-weight: 600; letter-spacing: .16em; }
+  .done-detail { font-size: 15px; letter-spacing: .08em; margin: 18px 0 14px; }
+
+  .demo { background: var(--ink); color: var(--paper); font-size: 11px; letter-spacing: .1em; padding: 6px 10px; text-align: center; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .tel { font-size: 13px; color: var(--on-bg-sub); text-align: center; margin-top: 28px; letter-spacing: .06em; }
+  .tel a { color: var(--on-bg); text-decoration: none; border-bottom: 1px solid var(--on-bg-line); font-size: 17px; letter-spacing: .1em; }
+  [hidden] { display: none !important; }
+  /* 読み込み中：中身を隠して、点だけ出す */
+  .loading .wrap { visibility: hidden; }
+  .wrap { animation: fadein .35s ease; }
+  .loading .wrap { animation: none; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .loader { display: none; position: fixed; inset: 0; place-content: center; grid-auto-flow: column; gap: 8px; }
+  .loading .loader { display: grid; }
+  .loader i { width: 6px; height: 6px; border-radius: 50%; background: var(--on-bg-sub); animation: blink 1.2s infinite ease-in-out; }
+  .loader i:nth-child(2) { animation-delay: .2s; } .loader i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+  html[lang="zh-Hans"] { --sans: "Noto Serif SC", "Noto Serif JP", serif; }
+  html[lang="zh-Hant"] { --sans: "Noto Serif TC", "Noto Serif JP", serif; }
+  html[lang="en"] .step, html[lang="en"] h1, html[lang="en"] .btn, html[lang="en"] .done h2 { letter-spacing: .06em; }
+
+  /* はじめの言語えらび */
+  .pick { display: none; min-height: 100vh; min-height: 100svh; padding: 0 0 40px; flex-direction: column; justify-content: center; text-align: center; color: var(--on-bg); }
+  .picking #pick, .choosing #modePick { display: flex; }
+  .picking .langs, .picking header, .picking form, .picking .tel, .choosing header, .choosing form, .choosing .tel { display: none; }
+  .picking #modePick { display: none; }
+  .pick-list button small { display: block; font-size: 12px; letter-spacing: .06em; opacity: .75; margin-top: 4px; }
+  /* テイクアウトの注文（品ごとに数を選ぶ） */
+  .tophone { font-size: 14px; color: var(--on-bg); text-align: center; border: 1px solid var(--on-bg-line); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; line-height: 1.8; text-wrap: balance; }
+  .tophone a { color: var(--on-bg); text-decoration: none; border-bottom: 1px solid var(--on-bg-line); font-size: 17px; letter-spacing: .1em; }
+  .modeback { font: inherit; font-size: 13px; display: block; margin: 0 auto 14px; padding: 8px 12px; border: 0; background: transparent; color: var(--on-bg-sub); text-decoration: underline; cursor: pointer; }
+  .to-items { display: grid; gap: 8px; }
+  .to-note { display: block; margin-top: 8px; color: var(--sub, #6f685e); font-size: 12px; font-weight: 400; line-height: 1.7; }
+  .to-note.warn { color: #b42318; font-weight: 700; }
+  .to-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 2px; background: #fff; }
+  .to-item b { font-size: 17px; font-weight: 600; letter-spacing: .06em; }
+  .to-item small { display: block; font-size: 13px; color: var(--sub); margin-top: 2px; }
+  .qty { display: flex; align-items: center; gap: 4px; flex: none; }
+  .qty button { font: inherit; font-size: 22px; line-height: 1; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); cursor: pointer; }
+  .qty button:disabled { opacity: .3; cursor: default; }
+  .qty output { min-width: 2em; text-align: center; font-size: 20px; font-weight: 600; }
+  .pick .eyebrow { margin-bottom: 14px; }
+  .pick h1 { margin-bottom: 6px; }
+  .pick .sub { color: var(--on-bg-sub); font-size: 14px; letter-spacing: .08em; margin: 0; min-height: 1.7em; }
+  .pick .rule { margin: 22px auto 28px; }
+  .pick .ask { color: var(--on-bg-sub); font-size: 13px; line-height: 2; letter-spacing: .06em; margin: 0 0 18px; }
+  .pick-list { display: grid; gap: 10px; max-width: 320px; width: 100%; margin: 0 auto; }
+  .pick-list button { font: inherit; font-size: 18px; letter-spacing: .1em; padding: 16px; border: 1px solid var(--on-bg-line); border-radius: 2px; background: transparent; color: var(--on-bg); cursor: pointer; transition: background .2s, color .2s; }
+  .pick-list button:hover, .pick-list button:focus-visible { background: var(--paper); color: var(--ink); outline: none; }
+  .pick-list button[lang="zh-Hans"] { font-family: "Noto Serif SC", var(--sans); }
+  .pick-list button[lang="zh-Hant"] { font-family: "Noto Serif TC", var(--sans); }
+
+  /* 人数（大人・お子さま → 合計） */
+  .party { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+  .party-k { line-height: 1.4; }
+  .party-k small { font-size: 11px; letter-spacing: .02em; }
+  .party-k { display: block; font-size: 13px; color: var(--sub); letter-spacing: .08em; margin-bottom: 4px; }
+  .party-total { margin: 10px 2px 0; font-size: 13px; color: var(--sub); }
+  .party-total b { color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: .06em; margin-left: 6px; }
+
+  /* 席のみ／コース（コースのあるお店だけ） */
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .plans .chip { font-size: 17px; letter-spacing: .1em; padding: 14px 6px; }
+  .expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
+  .expand.open { grid-template-rows: 1fr; }
+  .expand > div { overflow: hidden; }
+  .courses { display: grid; gap: 8px; padding-top: 14px; }
+  .course { font: inherit; display: flex; flex-wrap: wrap; align-items: flex-start; overflow: hidden; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); cursor: pointer; text-align: left; transition: all .2s; }
+  .course b { font-size: 17px; font-weight: 600; letter-spacing: .08em; }
+  .course > span { font-size: 15px; white-space: nowrap; text-align: right; max-width: 7.5em; }
+  .course > span small { white-space: normal; }
+  .course small { display: block; font-size: 12px; color: var(--sub); font-weight: 400; margin-top: 2px; letter-spacing: .04em; }
+  .course .items { display: block; font-size: 12px; line-height: 1.6; color: var(--sub); font-weight: 400; margin-top: 6px; letter-spacing: .02em; }
+  .course[aria-pressed="true"] .items { color: var(--paper); opacity: .8; }
+  .plans .chip small { font-size: 11px; }
+  /* 飲み放題：写真つきの目立つ枠。チェックで追加 */
+  .drink-card { position: relative; display: flex; align-items: stretch; gap: 0; margin: 14px 0 0; border: 2px solid #c9a24a; border-radius: 2px; background: var(--ink); color: var(--paper); cursor: pointer; overflow: hidden; user-select: none; transition: box-shadow .2s; }
+  .drink-card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .drink-card:focus-within { box-shadow: 0 0 0 3px rgba(201,162,74,.35); }
+  .drink-body { flex: 1; padding: 14px 10px 14px 16px; display: grid; gap: 2px; align-content: center; }
+  .drink-tag { justify-self: start; font-size: 11px; letter-spacing: .14em; color: var(--ink); background: #c9a24a; padding: 1px 8px; border-radius: 2px; margin-bottom: 4px; }
+  .drink-title { font-size: 21px; font-weight: 600; letter-spacing: .1em; line-height: 1.35; }
+  .drink-price { font-size: 19px; font-weight: 600; color: #e6c473; letter-spacing: .04em; }
+  .drink-price small { font-size: 11px; font-weight: 400; color: rgba(247,244,239,.7); margin-left: 6px; letter-spacing: .04em; }
+  .drink-sub { font-size: 11px; color: rgba(247,244,239,.65); letter-spacing: .04em; }
+  .drink-card img { flex: 0 0 86px; width: 86px; object-fit: cover; object-position: left center; }
+  .drink-toggle { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 600; letter-spacing: .06em; }
+  .drink-toggle i { width: 22px; height: 22px; border: 1.5px solid #c9a24a; border-radius: 2px; display: grid; place-content: center; flex: none; }
+  .drink-toggle i::after { content: ""; width: 11px; height: 5px; border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+  .drink-card.on .drink-toggle i { background: #c9a24a; }
+  .drink-card.on .drink-toggle i::after { opacity: 1; }
+  .drink-card.on { box-shadow: 0 0 0 3px rgba(201,162,74,.45); }
+  .course > img { display: block; flex: 0 0 calc(100% + 32px); width: calc(100% + 32px); aspect-ratio: 2 / 1; object-fit: cover; margin: -14px -16px 12px; background: var(--paper-2); }
+  .course > div { flex: 1; min-width: 0; }
+  .course:hover { border-color: var(--ink); }
+  .course[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .course[aria-pressed="true"] small { color: var(--paper); opacity: .8; }
+
+  /* 言語の切り替え */
+  .langs { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; padding: 16px 0 0; }
+  .langs button { font: inherit; font-size: 13px; letter-spacing: .06em; background: none; border: 0; border-bottom: 1px solid transparent; color: var(--on-bg-sub); padding: 4px 2px; cursor: pointer; }
+  .langs button[aria-pressed="true"] { color: var(--on-bg); border-bottom-color: var(--on-bg); }
+</style>
+</head>
+<body class="loading picking">
+<div class="loader" aria-label="Loading"><i></i><i></i><i></i></div>
+<div id="demo" class="demo" hidden>PREVIEW — お試し表示です（本物の予約は入りません）</div>
+<div class="wrap">
+  <!-- はじめに言語を選ぶ画面（?lang=en のようにリンクで決まっているときは出さない） -->
+  <section class="pick" id="pick">
+    <p class="eyebrow">ONLINE RESERVATION</p>
+    <h1 id="pickName"></h1>
+    <p class="sub" id="pickSub"></p>
+    <div class="rule"></div>
+    <p class="ask">言語をお選びください<br>Please select your language<br>请选择语言・請選擇語言</p>
+    <div class="pick-list">
+      <button type="button" data-pick="ja" lang="ja">日本語</button>
+      <button type="button" data-pick="en" lang="en">English</button>
+      <button type="button" data-pick="zh-Hans" lang="zh-Hans">简体中文</button>
+      <button type="button" data-pick="zh-Hant" lang="zh-Hant">繁體中文</button>
+    </div>
+  </section>
+  <!-- テイクアウトのあるお店：言語のあとに、席の予約かテイクアウトかを選ぶ -->
+  <section class="pick" id="modePick">
+    <p class="eyebrow">ONLINE RESERVATION</p>
+    <h1 id="modeName"></h1>
+    <div class="rule"></div>
+    <p class="ask" data-t="modeAsk">ご希望の内容をお選びください</p>
+    <div class="pick-list">
+      <button type="button" data-mode="seat"><span data-t="modeSeat">お席のご予約</span></button>
+      <button type="button" data-mode="takeout"><span data-t="modeTakeout">うな重テイクアウトのご予約</span><small data-t="modeTakeoutSub">お店でのお受け取り</small></button>
+    </div>
+  </section>
+  <nav class="langs" id="langs" aria-label="Language">
+    <button type="button" data-lang="ja">日本語</button>
+    <button type="button" data-lang="en">English</button>
+    <button type="button" data-lang="zh-Hans">简体中文</button>
+    <button type="button" data-lang="zh-Hant">繁體中文</button>
+  </nav>
+  <header>
+    <p class="eyebrow">ONLINE RESERVATION</p>
+    <h1 id="title">ご予約</h1>
+    <div class="rule"></div>
+    <p class="lead" id="lead" data-t="lead">ご来店の人数と日時をお選びください</p>
+  </header>
+
+  <!-- 入力 -->
+  <form id="form" novalidate>
+    <button type="button" class="modeback" id="modeBack" hidden data-t="modeBack">← お席のご予約／テイクアウトを選び直す</button>
+    <p class="tophone" id="toPhone" hidden></p>
+    <div class="card" id="storeCard">
+      <div class="step"><span class="n">01</span><span data-t="stStore">店舗</span></div>
+      <div class="stores" id="stores"></div>
+    </div>
+
+    <div class="card">
+      <div class="step"><span class="n">02</span><span data-t="stWhen" id="stWhen">人数・日にち・時間</span></div>
+      <div id="toPart" hidden>
+        <label><span data-t="toItems">ご注文</span><span class="req" data-t="req">必須</span></label>
+        <div class="to-items" id="toItems"></div>
+        <p class="party-total" id="toTotal"></p>
+      </div>
+      <div id="seatPart">
+      <label><span data-t="people">人数</span><span class="req" data-t="req">必須</span></label>
+      <div class="party">
+        <div><span class="party-k"><span data-t="adults">大人</span><small id="adultsAge"></small></span><select id="adults" aria-label="adults"></select></div>
+        <div><span class="party-k"><span data-t="kids">お子さま</span><small id="kidsAge">（小学生以下）</small></span><select id="kids" aria-label="children"></select></div>
+      </div>
+      <input type="hidden" id="people" value="2">
+      <p class="party-total" id="peopleTotal"></p>
+      <p class="note" id="bigParty"></p>
+      </div>
+      <label><span data-t="date">日にち</span><span class="req" data-t="req">必須</span></label>
+      <div class="cal" id="cal"></div>
+      <input type="hidden" id="date">
+      <p class="cal-picked" id="calPicked">ご来店日をお選びください（線の入った日は承っておりません）</p>
+      <label><span data-t="time" id="timeLabel">時間</span><span class="req" data-t="req">必須</span></label>
+      <div class="slots" id="slots"><p class="note">先に日にちをお選びください。</p></div>
+      <div class="field-error" id="peopleErr"></div>
+      <p class="walkin stay" id="stayNote" hidden></p>
+      <p class="walkin" id="walkIn" hidden data-t="walkIn" data-html>ネットのご予約が満席の時間でも、<br><b><span class="nb">直接ご来店いただければ</span><span class="nb">ご入店可能でございます。</span></b><br>混み合っている場合は、お待ちいただくことがございます。</p>
+      <div id="seatBox" hidden>
+        <label><span data-t="seating">お席</span><span class="req" data-t="req">必須</span></label>
+        <div class="plans">
+          <button type="button" class="chip" data-tables="1"><span data-t="seatOne">1テーブル</span><small id="seatOneSub"></small></button>
+          <button type="button" class="chip" data-tables="2"><span data-t="seatTwo">2テーブル</span><small data-t="seatTwoSub">分かれてのお席</small></button>
+        </div>
+        <div class="field-error" id="seatErr"></div>
+      </div>
+      <div id="planBox" hidden>
+        <label><span data-t="plan">ご予約の内容</span><span class="req" data-t="req">必須</span></label>
+        <div class="plans">
+          <button type="button" class="chip" data-plan="seat" data-t="planSeat">席のみ予約</button>
+          <button type="button" class="chip" data-plan="course"><span data-t="planCourse">コース予約</span><small id="courseRuleNote"></small></button>
+        </div>
+        <div class="field-error" id="planErr"></div>
+        <div class="expand" id="courseBox"><div>
+          <div class="courses" id="courses"></div>
+          <label class="drink-card" id="drinkRow">
+            <input type="checkbox" id="drink">
+            <span class="drink-body">
+              <span class="drink-tag" data-t="drinkTag">おすすめ</span>
+              <span class="drink-title" id="drinkTitle"></span>
+              <span class="drink-price" id="drinkPrice"></span>
+              <span class="drink-sub" id="drinkSub"></span>
+              <span class="drink-toggle"><i></i><span id="drinkToggle"></span></span>
+            </span>
+            <img src="https://reserve-hotateya.github.io/img/drink.jpg" alt="" width="146" height="172">
+          </label>
+          <p class="note" data-t="courseNote">コースは大人の人数分をご用意します。お子さまのお料理は、当日お店でご注文ください。</p>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step"><span class="n">03</span><span data-t="stContact">ご連絡先</span></div>
+      <label for="name"><span data-t="name">お名前</span><span class="req" data-t="req">必須</span></label>
+      <input id="name" autocomplete="name" placeholder="例）ホタテ タロウ" maxlength="50">
+      <div class="field-error" id="nameErr"></div>
+      <label for="phone"><span data-t="phone">電話番号</span><span class="req" data-t="req">必須</span></label>
+      <div class="telrow">
+        <select id="dial" aria-label="Country code" hidden></select>
+        <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例）090-1234-5678">
+      </div>
+      <label class="check small"><input type="checkbox" id="abroad"><span data-t="abroad">日本国外のお客様（海外の電話番号）</span></label>
+      <div class="field-error" id="phoneErr"></div>
+      <label for="note"><span data-t="note">ご要望</span><span class="opt" data-t="noteOpt">任意（アレルギー・お子さま連れ など）</span></label>
+      <textarea id="note" maxlength="300"></textarea>
+      <div class="hp" aria-hidden="true"><label for="website">website</label><input id="website" tabindex="-1" autocomplete="off"></div>
+    </div>
+
+    <div class="card">
+      <div class="step"><span class="n">04</span><span data-t="stCancel">キャンセルについて</span></div>
+      <div class="policy" id="policy"></div>
+      <label class="check"><input type="checkbox" id="agree"><span data-t="agree">上記を確認しました</span></label>
+    </div>
+
+    <div class="missing" id="missing" hidden></div>
+    <button class="btn" type="submit" id="toConfirm" data-t="toConfirm">確認画面へ</button>
+    <p class="error" id="formErr"></p>
+  </form>
+
+  <!-- 確認 -->
+  <section id="confirm" hidden>
+    <div class="card">
+      <div class="step" data-t="confirmTitle" id="confirmTitle">ご予約内容の確認</div>
+      <dl id="summary"></dl>
+    </div>
+    <div class="card"><div class="policy" id="policy2"></div></div>
+    <button class="btn" id="submit" type="button" data-t="submit">この内容で予約する</button>
+    <button class="btn ghost" id="back" type="button" data-t="back">戻って修正する</button>
+    <p class="error" id="submitErr"></p>
+  </section>
+
+  <!-- 完了 -->
+  <section id="done" hidden>
+    <div class="card done">
+      <div class="mark"></div>
+      <h2 data-t="doneTitle" id="doneTitle">ご予約を承りました</h2>
+      <p class="note" data-t="doneThanks">ご来店を心よりお待ちしております</p>
+      <p class="id-label">RESERVATION NO.</p>
+      <div class="id" id="doneId"></div>
+      <p class="done-detail" id="doneText"></p>
+      <p class="note" data-t="doneMail" data-html id="doneMail">この画面がご予約の控えです。<br>スクリーンショットなどで保存してください。<br>変更・キャンセルはお電話にてご連絡ください。</p>
+    </div>
+  </section>
+
+  <p class="tel" id="tel"></p>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id)
+  const state = { config: null, store: '', slots: [], time: '', lang: 'ja', closedMsg: '', confirming: false, plan: '', course: '', drink: false, tables: 0, mode: 'seat', modeChosen: false, qty: {} }
+
+  // ───── ことば（日本語・英語・中国語 簡体字／繁体字） ─────
+  const LANGS = ['ja', 'en', 'zh-Hans', 'zh-Hant']
+  const T = {
+    ja: {
+      lead: 'ご来店の人数と日時をお選びください',
+      stStore: '店舗', stWhen: '人数・日にち・時間', stContact: 'ご連絡先', stCancel: 'キャンセルについて',
+      date: '日にち', time: '時間', people: '人数', name: 'お名前（カタカナ）', phone: '電話番号', email: 'メールアドレス', note: 'ご要望',
+      noteOpt: '任意（アレルギー・お子さま連れ など）', req: '必須',
+      phNamePh: '例）ホタテ タロウ', phPhone: '例）090-1234-5678', phAbroad: '例）1012345678', abroad: '日本国外のお客様（海外の電話番号）', dialPick: '国・地域', dialOther: 'その他', badDial: '国・地域の番号をお選びください', badAbroad: '電話番号をご確認ください（国の番号のあとの番号を、数字でご入力ください）', phEmail: '例）taro@example.com',
+      agree: '上記を確認しました', toConfirm: '確認画面へ', confirmTitle: 'ご予約内容の確認',
+      submit: 'この内容で予約する', sending: '送信しています…', back: '戻って修正する',
+      doneTitle: 'ご予約を承りました', doneThanks: 'ご来店を心よりお待ちしております',
+      doneMail: 'この画面がご予約の控えです。<br>スクリーンショットなどで保存してください。<br>変更・キャンセルはお電話にてご連絡ください。',
+      title: (n) => esc(n) + '<br>ご予約', docTitle: (n) => n + '｜ご予約', reserveOnly: 'ご予約',
+      policy: (fee, late) => '大変恐れ入りますが、ご来店<b>当日のキャンセル</b>につきましては、<b>お1人さまにつき ' + fee.toLocaleString('ja-JP') + '円</b> のキャンセル料をお願いしております。<br>' + (late ? 'また、ご予約のお時間から<b>' + late + '分</b>を過ぎてもご来店いただけない場合は、誠に勝手ながら、お席をほかのお客さまへご案内させていただくことがございます。<br>' : '') + 'ご予定が変わられた際は、お手数ですが、お早めにお電話にてお知らせいただけますと幸いです。<br>何卒ご理解のほど、よろしくお願い申し上げます。',
+      week: '日月火水木金土', calTitle: (y, m) => y + '年 ' + m + '月', prev: '前の月', next: '次の月',
+      day: (y, m, d, w) => m + '月' + d + '日（' + '日月火水木金土'.charAt(w) + '）',
+      pickDate: 'ご来店日をお選びください（線の入った日は承っておりません）', picked: (s) => '<b>' + s + '</b>　を選んでいます',
+      guests: (n) => n + '名', guestsSama: (n) => n + '名さま', sama: (n) => n + ' さま',
+      adults: '大人', kids: 'お子さま', kidsAge: '（小学生以下）', kidsAgePre: '（未就学児）', kidsAgeU4: '（小学3年生以下）', adultsU4: '（小学4年生以上）', total: '合計', breakdown: (a, k) => '大人' + a + '名・お子さま' + k + '名',
+      bigParty: (n) => n + '名さま以上のご予約は、お電話にて承ります。',
+      seating: 'お席', seatOne: '1テーブル', seatOneSub: (n) => n + '名さまで少し狭め', seatTwo: '2テーブル', seatTwoSub: '分かれてのお席', seatNoTwo: 'この時間は2テーブルの空きがありません', kSeat: 'お席', seatLine: (k) => k === 1 ? '1テーブル（少し狭め）' : '2テーブル（分かれてお座り）',
+      needStore: '先に店舗をお選びください。', needDate: '先に日にちをお選びください。', checking: '空き状況を確認しています…',
+      noOnline: 'この日はネットでのご予約を承っておりません。',
+      kStay: 'お席の時間', dur: (m) => (m >= 60 ? Math.floor(m / 60) + '時間' : '') + (m % 60 ? (m % 60) + '分' : ''),
+      stayNote: (a, b) => 'お席は<b>' + a + '制</b>です。<br>ラストオーダーは、ご予約のお時間から' + b + '後です。', stayLine: (a, b) => a + '制（ラストオーダーは' + b + '後）',
+      walkIn: 'ネットのご予約が満席の時間でも、<br><b><span class="nb">直接ご来店いただければ</span><span class="nb">ご入店可能でございます。</span></b><br>混み合っている場合は、お待ちいただくことがございます。',
+      sPast: '受付終了', sFull: '満席', sNo: '空きなし', sFew: '残りわずか', sOk: '空席あり',
+      noSeat: (t, n) => t + ' は ' + n + '名さまのお席がご用意できません。別の時間をお選びください。',
+      badName: 'お名前はカタカナでご入力ください（例：ホタテ タロウ）', missHead: 'まだ入力されていない項目があります', missAgree: 'キャンセルについての確認（チェック）', missStore: '店舗', badPhone: '電話番号をご確認ください（例：090-1234-5678）', badEmail: 'メールアドレスをご確認ください',
+      kStore: '店舗', kWhen: '日時', kPeople: '人数', kName: 'お名前', kPhone: '電話番号', kEmail: 'メール', kNote: 'ご要望',
+      loadErr: '読み込めませんでした：', netErr: '通信できませんでした。電波のよい所でもう一度お試しください。',
+      tel: 'お電話でのご予約・ご相談', sep: '　', toByPhone: 'お弁当（うな重）のテイクアウトは、お電話でご注文ください。',
+      modeAsk: 'ご希望の内容をお選びください', modeSeat: 'お席のご予約', modeTakeout: 'うな重テイクアウトのご予約', modeTakeoutSub: 'お店でのお受け取り', modeBack: '← お席のご予約／テイクアウトを選び直す',
+      toStep: 'ご注文・お受け取りの日時', toLead: 'ご注文の内容と、お受け取りの日時をお選びください', toItems: 'ご注文', toTime: 'お受け取りの時間', toTax: '税込', toTotal: '合計',
+      toBulk: (q, d) => q + '個以上のご注文は、お受け取りの' + d + '日前までにお願いいたします。', toPolicy: 'ご注文の変更・キャンセルは、<b>お受け取りの前日まで</b>にお電話でご連絡ください。<br><b>当日のキャンセル</b>は、代金をいただきます。<br>お支払いは、お受け取りのときに店頭でお願いいたします。',
+      kPickup: 'お受け取り', kOrder: 'ご注文', toConfirmTitle: 'ご注文内容の確認', toSubmit: 'この内容で注文する', toDone: 'ご注文を承りました',
+      toDoneMail: 'この画面がご注文の控えです。<br>スクリーンショットなどで保存してください。<br>変更・キャンセルはお電話にてご連絡ください。',
+      plan: 'ご予約の内容', planSeat: '席のみ予約', planCourse: 'コース予約', courseNote: 'コースは大人の人数分をご用意します。お子さまのお料理は、当日お店でご注文ください。',
+      yen: (n) => n.toLocaleString('ja-JP') + '円', perPerson: '1名さま・税込', kPlan: 'ご予約', seatOnly: '席のみ',
+      courseLine: (name, price, n) => name + '（' + price + ' × 大人' + n + '名さま・税込）',
+      courseRule: (r) => [r.minPeople ? '大人' + r.minPeople + '名さまから' : '', r.daysBefore ? (r.daysBefore === 1 ? '前日' : r.daysBefore + '日前') + 'まで' : ''].filter(Boolean).join('・'),
+      courseNoPeople: (n) => 'コースは大人' + n + '名さまからです。', courseNoDate: (d) => 'コースのご予約は' + (d === 1 ? '前日' : d + '日前') + 'までです。この日は席のみ承ります。',
+      drinkTag: 'おすすめ', drinkTitle: (m) => '飲み放題 ' + m + '分', drinkPer: '大人1名さま・税込', drinkLO: (n) => 'ラストオーダーは終了の' + n + '分前',
+      drinkAdd: 'タップして追加', drinkAdded: '追加しました', withDrink: (m) => '＋飲み放題' + m + '分',
+    },
+    en: {
+      lead: 'Please choose the number of guests, date and time',
+      stStore: 'Restaurant', stWhen: 'Guests, Date & Time', stContact: 'Contact details', stCancel: 'Cancellation policy',
+      date: 'Date', time: 'Time', people: 'Guests', name: 'Name', phone: 'Phone', email: 'Email', note: 'Requests',
+      noteOpt: 'Optional (allergies, children, etc.)', req: 'Required',
+      phNamePh: 'e.g. John Smith', phPhone: 'e.g. 090-1234-5678', phAbroad: 'e.g. 5551234567', abroad: 'My phone number is from outside Japan', dialPick: 'Country', dialOther: 'Other', badDial: 'Please choose your country code', badAbroad: 'Please check the phone number (digits only, after the country code)', phEmail: 'e.g. name@example.com',
+      agree: 'I have read and agree to the above', toConfirm: 'Review reservation', confirmTitle: 'Please review your reservation',
+      submit: 'Confirm reservation', sending: 'Sending…', back: 'Go back and edit',
+      doneTitle: 'Your reservation is confirmed', doneThanks: 'We look forward to welcoming you',
+      doneMail: 'This screen is your reservation record.<br>Please save it, for example with a screenshot.<br>To change or cancel, please contact us by phone.',
+      title: (n) => esc(n) + '<span class="t2">Reservation</span>', docTitle: (n) => n + ' | Reservation', reserveOnly: 'Reservation',
+      policy: (fee, late) => 'We are sorry to ask, but for <b>same-day cancellations</b> we kindly request a cancellation fee of <b>¥' + fee.toLocaleString('en-US') + ' per person</b>.<br>' + (late ? 'If you have not arrived <b>' + late + ' minutes</b> after your reservation time, we may need to offer your table to other guests.<br>' : '') + 'If your plans change, we would be grateful if you could let us know by phone as early as possible.<br>Thank you very much for your understanding.',
+      week: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], calTitle: (y, m) => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1] + ' ' + y, prev: 'Previous month', next: 'Next month',
+      day: (y, m, d, w) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][w] + ', ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + d,
+      pickDate: 'Please choose a date (crossed-out dates are not available)', picked: (s) => 'Selected: <b>' + s + '</b>',
+      guests: (n) => n + (n === 1 ? ' guest' : ' guests'), guestsSama: (n) => n + (n === 1 ? ' guest' : ' guests'), sama: (n) => n,
+      adults: 'Adults', kids: 'Children', kidsAge: ' (12 and under)', kidsAgePre: ' (under 6)', kidsAgeU4: ' (3rd grade & under)', adultsU4: ' (4th grade & up)', total: 'Total', breakdown: (a, k) => a + (a === 1 ? ' adult, ' : ' adults, ') + k + (k === 1 ? ' child' : ' children'),
+      bigParty: (n) => 'For parties of ' + n + ' or more, please reserve by phone.',
+      seating: 'Seating', seatOne: 'One table', seatOneSub: (n) => 'A little snug for ' + n, seatTwo: 'Two tables', seatTwoSub: 'Seated separately', seatNoTwo: 'Two tables are not available at this time.', kSeat: 'Seating', seatLine: (k) => k === 1 ? 'One table (a little snug)' : 'Two tables (seated separately)',
+      needStore: 'Please choose a restaurant first.', needDate: 'Please choose a date first.', checking: 'Checking availability…',
+      noOnline: 'Online reservations are not available on this day.',
+      kStay: 'Seating time', dur: (m) => (m % 60 ? m + ' minutes' : (m / 60) + (m === 60 ? ' hour' : ' hours')),
+      stayNote: (a, b) => 'Tables are reserved for <b>' + a + '</b>.<br>Last order is ' + b + ' after your reservation time.', stayLine: (a, b) => a + ' (last order after ' + b + ')',
+      walkIn: 'Even when online reservations are full, <b>walk-in guests are always welcome.</b><br>Please note that you may need to wait when we are busy.',
+      sPast: 'Closed', sFull: 'Full', sNo: 'Unavailable', sFew: 'Few left', sOk: 'Available',
+      noSeat: (t, n) => 'We cannot seat ' + n + ' at ' + t + '. Please choose another time.',
+      badName: 'Please enter your name', missHead: 'Some items are still missing', missAgree: 'Cancellation policy (tick the box)', missStore: 'Restaurant', badPhone: 'Please check the phone number (with country code, e.g. +1 555 123 4567)', badEmail: 'Please check the email address',
+      kStore: 'Restaurant', kWhen: 'Date & time', kPeople: 'Guests', kName: 'Name', kPhone: 'Phone', kEmail: 'Email', kNote: 'Requests',
+      loadErr: 'Could not load: ', netErr: 'Connection failed. Please try again where the signal is better.',
+      tel: 'Reservations & inquiries by phone', sep: ' ', toByPhone: 'For takeout bento (Unaju), please order by phone.', doneSep: '  ·  ',
+      modeAsk: 'What would you like to do?', modeSeat: 'Reserve a table', modeTakeout: 'Order Unaju to take out', modeTakeoutSub: 'Pick up at the restaurant', modeBack: '← Choose again: table or takeout',
+      toStep: 'Order & pickup time', toLead: 'Please choose your order and pickup date and time', toItems: 'Order', toTime: 'Pickup time', toTax: 'tax incl.', toTotal: 'Total',
+      toBulk: (q, d) => 'Orders of ' + q + ' or more must be placed at least ' + d + ' days before pickup.', toPolicy: 'To change or cancel your order, please call us <b>by the day before pickup</b>.<br>Orders <b>cancelled on the day of pickup</b> will be charged in full.<br>Please pay at the restaurant when you pick up your order.',
+      kPickup: 'Pickup', kOrder: 'Order', toConfirmTitle: 'Confirm your order', toSubmit: 'Place this order', toDone: 'Your order is confirmed',
+      toDoneMail: 'This screen is your order confirmation.<br>Please save it, for example with a screenshot.<br>To change or cancel, please call us.',
+      plan: 'Booking type', planSeat: 'Table only', planCourse: 'Course meal', courseNote: 'The course is prepared for each adult. Please order children\'s meals at the restaurant.',
+      yen: (n) => '¥' + n.toLocaleString('en-US'), perPerson: 'per person, tax incl.', kPlan: 'Booking', seatOnly: 'Table only',
+      courseLine: (name, price, n) => name + ' (' + price + ' × ' + n + (n === 1 ? ' adult' : ' adults') + ', tax incl.)',
+      courseRule: (r) => [r.minPeople ? r.minPeople + '+ adults' : '', r.daysBefore ? 'book ' + (r.daysBefore === 1 ? 'by the day before' : r.daysBefore + ' days ahead') : ''].filter(Boolean).join(', '),
+      courseNoPeople: (n) => 'Course meals are for ' + n + ' or more adults.', courseNoDate: (d) => 'Course meals must be booked ' + (d === 1 ? 'by the day before' : d + ' days ahead') + '. Table only is available for this date.',
+      drinkTag: 'RECOMMENDED', drinkTitle: (m) => 'All-you-can-drink ' + m + ' min', drinkPer: 'per adult, tax incl.', drinkLO: (n) => 'Last order ' + n + ' min before the end',
+      drinkAdd: 'Tap to add', drinkAdded: 'Added', withDrink: (m) => ' + all-you-can-drink (' + m + ' min)',
+    },
+    'zh-Hans': {
+      lead: '请选择人数、到店日期和时间',
+      stStore: '店铺', stWhen: '人数・日期・时间', stContact: '联系方式', stCancel: '关于取消',
+      date: '日期', time: '时间', people: '人数', name: '姓名', phone: '电话号码', email: '电子邮箱', note: '备注',
+      noteOpt: '选填（过敏、带儿童等）', req: '必填',
+      phNamePh: '例：王小明', phPhone: '例：090-1234-5678', phAbroad: '例：13800000000', abroad: '日本以外的电话号码', dialPick: '国家/地区', dialOther: '其他', badDial: '请选择国家/地区代码', badAbroad: '请确认电话号码（请在国家代码之后输入数字）', phEmail: '例：name@example.com',
+      agree: '我已确认上述内容', toConfirm: '确认预约内容', confirmTitle: '请确认预约内容',
+      submit: '确认预约', sending: '正在提交…', back: '返回修改',
+      doneTitle: '预约成功', doneThanks: '期待您的光临',
+      doneMail: '本页面即为您的预约凭证。<br>请截图保存。<br>如需更改或取消，请致电联系我们。',
+      title: (n) => esc(n) + '<br>预约', docTitle: (n) => n + '｜预约', reserveOnly: '预约',
+      policy: (fee, late) => '非常抱歉，<b>到店当天取消</b>预约时，需请您承担<b>每位 ' + fee.toLocaleString('en-US') + ' 日元</b>的取消费。<br>' + (late ? '另外，如超过预约时间<b>' + late + '分钟</b>仍未到店，座位可能会安排给其他客人，敬请谅解。<br>' : '') + '如行程有变，烦请尽早致电告知。<br>感谢您的理解与配合。',
+      week: '日一二三四五六', calTitle: (y, m) => y + '年 ' + m + '月', prev: '上个月', next: '下个月',
+      day: (y, m, d, w) => m + '月' + d + '日（周' + '日一二三四五六'.charAt(w) + '）',
+      pickDate: '请选择到店日期（划线的日期不接受预约）', picked: (s) => '已选择　<b>' + s + '</b>',
+      guests: (n) => n + '位', guestsSama: (n) => n + '位', sama: (n) => n,
+      adults: '成人', kids: '儿童', kidsAge: '（小学生及以下）', kidsAgePre: '（学龄前儿童）', kidsAgeU4: '（小学三年级及以下）', adultsU4: '（小学四年级及以上）', total: '合计', breakdown: (a, k) => '成人' + a + '位・儿童' + k + '位',
+      bigParty: (n) => n + '位及以上请致电预约。',
+      seating: '座位', seatOne: '一桌', seatOneSub: (n) => n + '位稍挤', seatTwo: '两桌', seatTwoSub: '分开就座', seatNoTwo: '该时段没有两桌空位。', kSeat: '座位', seatLine: (k) => k === 1 ? '一桌（稍挤）' : '两桌（分开就座）',
+      needStore: '请先选择店铺。', needDate: '请先选择日期。', checking: '正在查询空位…',
+      noOnline: '当天不接受网上预约。',
+      kStay: '用餐时间', dur: (m) => (m % 60 ? m + '分钟' : (m / 60) + '小时'),
+      stayNote: (a, b) => '用餐时间为<b>' + a + '</b>。<br>最后点餐时间为预约时间起' + b + '后。', stayLine: (a, b) => a + '（' + b + '后最后点餐）',
+      walkIn: '即使网上预约已满，<b>也欢迎您直接到店用餐。</b><br>客满时可能需要稍作等候，敬请谅解。',
+      sPast: '已截止', sFull: '已满', sNo: '无空位', sFew: '少量剩余', sOk: '有空位',
+      noSeat: (t, n) => t + ' 无法安排 ' + n + ' 位的座位，请选择其他时间。',
+      badName: '请输入姓名', missHead: '还有未填写的项目', missAgree: '取消规定的确认（请勾选）', missStore: '店铺', badPhone: '请确认电话号码（请加国家代码，例：+86 138 0000 0000）', badEmail: '请确认电子邮箱',
+      kStore: '店铺', kWhen: '日期时间', kPeople: '人数', kName: '姓名', kPhone: '电话', kEmail: '邮箱', kNote: '备注',
+      loadErr: '无法加载：', netErr: '网络连接失败，请在信号良好的地方重试。',
+      tel: '电话预约・咨询', sep: '　', toByPhone: '外带便当（鳗鱼饭）请致电订购。',
+      modeAsk: '请选择您需要的服务', modeSeat: '预约座位', modeTakeout: '预约鳗鱼饭外带', modeTakeoutSub: '到店自取', modeBack: '← 重新选择：订座／外带',
+      toStep: '订单・取餐日期和时间', toLead: '请选择订单内容和取餐日期、时间', toItems: '订单', toTime: '取餐时间', toTax: '含税', toTotal: '合计',
+      toBulk: (q, d) => q + '份以上的订单，请最晚于取餐' + d + '天前下单。', toPolicy: '如需更改或取消订单，请<b>最晚于取餐前一天</b>致电联系我们。<br><b>当天取消</b>将收取全额费用。<br>请在取餐时到店付款。',
+      kPickup: '取餐', kOrder: '订单', toConfirmTitle: '确认订单内容', toSubmit: '确认下单', toDone: '订单已受理',
+      toDoneMail: '本页面即为您的订单凭证。<br>请截图保存。<br>如需更改或取消，请致电联系我们。',
+      plan: '预约类型', planSeat: '仅订座', planCourse: '套餐预约', courseNote: '套餐按成人人数准备。儿童餐请到店后点餐。',
+      yen: (n) => n.toLocaleString('en-US') + '日元', perPerson: '每位・含税', kPlan: '预约内容', seatOnly: '仅订座',
+      courseLine: (name, price, n) => name + '（' + price + ' × 成人' + n + '位・含税）',
+      courseRule: (r) => [r.minPeople ? '成人' + r.minPeople + '位起' : '', r.daysBefore ? (r.daysBefore === 1 ? '需提前一天' : '需提前' + r.daysBefore + '天') + '预约' : ''].filter(Boolean).join('・'),
+      courseNoPeople: (n) => '套餐成人' + n + '位起订。', courseNoDate: (d) => '套餐需提前' + (d === 1 ? '一' : d) + '天预约。当天仅接受订座。',
+      drinkTag: '推荐', drinkTitle: (m) => '畅饮 ' + m + '分钟', drinkPer: '每位成人・含税', drinkLO: (n) => '结束前' + n + '分钟最后点单',
+      drinkAdd: '点击添加', drinkAdded: '已添加', withDrink: (m) => '＋畅饮' + m + '分钟',
+    },
+    'zh-Hant': {
+      lead: '請選擇人數、到店日期和時間',
+      stStore: '店鋪', stWhen: '人數・日期・時間', stContact: '聯絡方式', stCancel: '關於取消',
+      date: '日期', time: '時間', people: '人數', name: '姓名', phone: '電話號碼', email: '電子郵件', note: '備註',
+      noteOpt: '選填（過敏、帶兒童等）', req: '必填',
+      phNamePh: '例：王小明', phPhone: '例：090-1234-5678', phAbroad: '例：912345678', abroad: '日本以外的電話號碼', dialPick: '國家/地區', dialOther: '其他', badDial: '請選擇國家/地區代碼', badAbroad: '請確認電話號碼（請在國碼之後輸入數字）', phEmail: '例：name@example.com',
+      agree: '我已確認上述內容', toConfirm: '確認預約內容', confirmTitle: '請確認預約內容',
+      submit: '確認預約', sending: '正在送出…', back: '返回修改',
+      doneTitle: '預約成功', doneThanks: '期待您的光臨',
+      doneMail: '本頁面即為您的預約憑證。<br>請截圖保存。<br>如需更改或取消，請來電聯繫我們。',
+      title: (n) => esc(n) + '<br>預約', docTitle: (n) => n + '｜預約', reserveOnly: '預約',
+      policy: (fee, late) => '非常抱歉，<b>到店當天取消</b>預約時，需請您負擔<b>每位 ' + fee.toLocaleString('en-US') + ' 日圓</b>的取消費。<br>' + (late ? '另外，如超過預約時間<b>' + late + '分鐘</b>仍未到店，座位可能會安排給其他客人，敬請見諒。<br>' : '') + '如行程有變，煩請儘早來電告知。<br>感謝您的理解與配合。',
+      week: '日一二三四五六', calTitle: (y, m) => y + '年 ' + m + '月', prev: '上個月', next: '下個月',
+      day: (y, m, d, w) => m + '月' + d + '日（週' + '日一二三四五六'.charAt(w) + '）',
+      pickDate: '請選擇到店日期（劃線的日期不接受預約）', picked: (s) => '已選擇　<b>' + s + '</b>',
+      guests: (n) => n + '位', guestsSama: (n) => n + '位', sama: (n) => n,
+      adults: '成人', kids: '兒童', kidsAge: '（小學生及以下）', kidsAgePre: '（學齡前兒童）', kidsAgeU4: '（小學三年級及以下）', adultsU4: '（小學四年級及以上）', total: '合計', breakdown: (a, k) => '成人' + a + '位・兒童' + k + '位',
+      bigParty: (n) => n + '位以上請來電預約。',
+      seating: '座位', seatOne: '一桌', seatOneSub: (n) => n + '位稍擠', seatTwo: '兩桌', seatTwoSub: '分開就座', seatNoTwo: '該時段沒有兩桌空位。', kSeat: '座位', seatLine: (k) => k === 1 ? '一桌（稍擠）' : '兩桌（分開就座）',
+      needStore: '請先選擇店鋪。', needDate: '請先選擇日期。', checking: '正在查詢空位…',
+      noOnline: '當天不接受網路預約。',
+      kStay: '用餐時間', dur: (m) => (m % 60 ? m + '分鐘' : (m / 60) + '小時'),
+      stayNote: (a, b) => '用餐時間為<b>' + a + '</b>。<br>最後點餐時間為預約時間起' + b + '後。', stayLine: (a, b) => a + '（' + b + '後最後點餐）',
+      walkIn: '即使網路預約已滿，<b>也歡迎您直接到店用餐。</b><br>客滿時可能需要稍作等候，敬請見諒。',
+      sPast: '已截止', sFull: '已滿', sNo: '無空位', sFew: '少量剩餘', sOk: '有空位',
+      noSeat: (t, n) => t + ' 無法安排 ' + n + ' 位的座位，請選擇其他時間。',
+      badName: '請輸入姓名', missHead: '還有未填寫的項目', missAgree: '取消規定的確認（請勾選）', missStore: '店鋪', badPhone: '請確認電話號碼（請加國碼，例：+886 912 345 678）', badEmail: '請確認電子郵件',
+      kStore: '店鋪', kWhen: '日期時間', kPeople: '人數', kName: '姓名', kPhone: '電話', kEmail: '郵件', kNote: '備註',
+      loadErr: '無法載入：', netErr: '網路連線失敗，請在訊號良好的地方重試。',
+      tel: '電話預約・諮詢', sep: '　', toByPhone: '外帶便當（鰻魚飯）請來電訂購。',
+      modeAsk: '請選擇您需要的服務', modeSeat: '預約座位', modeTakeout: '預約鰻魚飯外帶', modeTakeoutSub: '到店自取', modeBack: '← 重新選擇：訂位／外帶',
+      toStep: '訂單・取餐日期與時間', toLead: '請選擇訂單內容與取餐日期、時間', toItems: '訂單', toTime: '取餐時間', toTax: '含稅', toTotal: '合計',
+      toBulk: (q, d) => q + '份以上的訂單，請最晚於取餐' + d + '天前下單。', toPolicy: '如需更改或取消訂單，請<b>最晚於取餐前一天</b>來電聯繫我們。<br><b>當天取消</b>將收取全額費用。<br>請於取餐時到店付款。',
+      kPickup: '取餐', kOrder: '訂單', toConfirmTitle: '確認訂單內容', toSubmit: '確認下單', toDone: '訂單已受理',
+      toDoneMail: '本頁面即為您的訂單憑證。<br>請截圖保存。<br>如需更改或取消，請來電聯繫我們。',
+      plan: '預約類型', planSeat: '僅訂位', planCourse: '套餐預約', courseNote: '套餐按成人人數準備。兒童餐請到店後點餐。',
+      yen: (n) => n.toLocaleString('en-US') + '日圓', perPerson: '每位・含稅', kPlan: '預約內容', seatOnly: '僅訂位',
+      courseLine: (name, price, n) => name + '（' + price + ' × 成人' + n + '位・含稅）',
+      courseRule: (r) => [r.minPeople ? '成人' + r.minPeople + '位起' : '', r.daysBefore ? (r.daysBefore === 1 ? '需提前一天' : '需提前' + r.daysBefore + '天') + '預約' : ''].filter(Boolean).join('・'),
+      courseNoPeople: (n) => '套餐成人' + n + '位起訂。', courseNoDate: (d) => '套餐需提前' + (d === 1 ? '一' : d) + '天預約。當天僅接受訂位。',
+      drinkTag: '推薦', drinkTitle: (m) => '暢飲 ' + m + '分鐘', drinkPer: '每位成人・含稅', drinkLO: (n) => '結束前' + n + '分鐘最後點餐',
+      drinkAdd: '點擊加點', drinkAdded: '已加點', withDrink: (m) => '＋暢飲' + m + '分鐘',
+    },
+  }
+  const t = (k) => T[state.lang][k]
+
+  // サーバーから日本語で返ってくる知らせを、選んだ言語に直す
+  const SERVER_MSG = [
+    [/^申し訳ありません。その時間はちょうど満席になりました。/, { en: 'Sorry, that time has just become fully booked. Please choose another time.', 'zh-Hans': '抱歉，该时段刚刚订满，请选择其他时间。', 'zh-Hant': '抱歉，該時段剛剛訂滿，請選擇其他時間。' }],
+    [/^その時間はネットでの受付を終了しました/, { en: 'Online booking for that time has closed. Please call us.', 'zh-Hans': '该时段的网上预约已截止，请致电咨询。', 'zh-Hant': '該時段的網路預約已截止，請來電洽詢。' }],
+    [/^電話番号を正しく/, { en: T.en.badPhone, 'zh-Hans': T['zh-Hans'].badPhone, 'zh-Hant': T['zh-Hant'].badPhone }],
+    [/^メールアドレスを正しく/, { en: T.en.badEmail, 'zh-Hans': T['zh-Hans'].badEmail, 'zh-Hant': T['zh-Hant'].badEmail }],
+    [/^過ぎた日は選べません/, { en: 'Past dates cannot be selected.', 'zh-Hans': '无法选择已过去的日期。', 'zh-Hant': '無法選擇已過去的日期。' }],
+    [/^この日は(お休み|定休日)です/, { en: 'We are closed on this day.', 'zh-Hans': '当天休息。', 'zh-Hant': '當天公休。' }],
+    [/^(\d+)日先までご予約いただけます/, { en: 'Reservations can be made up to $1 days in advance.', 'zh-Hans': '最多可预约 $1 天以内的日期。', 'zh-Hant': '最多可預約 $1 天以內的日期。' }],
+    [/^(\d+)名さまを超えるご予約は/, { en: 'For parties of more than $1, please reserve by phone.', 'zh-Hans': '超过 $1 位请致电预约。', 'zh-Hant': '超過 $1 位請來電預約。' }],
+    [/^予約の空きを確かめられませんでした/, { en: 'We could not check availability. Please call us.', 'zh-Hans': '无法确认空位，请致电咨询。', 'zh-Hant': '無法確認空位，請來電洽詢。' }],
+    [/^席のみ予約かコース予約か/, { en: 'Please choose table only or a course meal.', 'zh-Hans': '请选择仅订座或套餐预约。', 'zh-Hant': '請選擇僅訂位或套餐預約。' }],
+    [/^コースは大人(\d+)名さまから/, { en: 'Course meals are for $1 or more adults.', 'zh-Hans': '套餐成人$1位起订。', 'zh-Hant': '套餐成人$1位起訂。' }],
+    [/^コースのご予約は/, { en: 'Course meals must be booked in advance. Please choose table only.', 'zh-Hans': '套餐需提前预约，请选择仅订座。', 'zh-Hant': '套餐需提前預約，請選擇僅訂位。' }],
+    [/^ネットでのご予約は/, { en: 'Online reservations for this date have closed. Please call us.', 'zh-Hans': '该日期的网上预约已截止，请致电咨询。', 'zh-Hant': '該日期的網路預約已截止，請來電洽詢。' }],
+    [/^同じ日に、同じ電話番号/, { en: 'We already have a reservation for this phone number on this day. To change or add to it, please call us.', 'zh-Hans': '该电话号码当天已有预约。如需更改或追加，请致电联系我们。', 'zh-Hant': '該電話號碼當天已有預約。如需更改或追加，請來電聯繫我們。' }],
+    [/^同じ電話番号でのご予約が/, { en: 'This phone number has reached the limit for online reservations. For further reservations, please call us.', 'zh-Hans': '该电话号码的网上预约已达上限。如需继续预约，请致电联系我们。', 'zh-Hant': '該電話號碼的網路預約已達上限。如需繼續預約，請來電聯繫我們。' }],
+    [/^このお店のネット予約は、ただいま準備中/, { en: 'Online reservations for this restaurant are not available yet.', 'zh-Hans': '该店铺的网上预约尚未开放。', 'zh-Hant': '該店鋪的網路預約尚未開放。' }],
+    [/^お席（テーブルの数）/, { en: 'Please choose your seating.', 'zh-Hans': '请选择座位。', 'zh-Hant': '請選擇座位。' }],
+    [/^ご注文の数を選んで/, { en: 'Please choose the quantity.', 'zh-Hans': '请选择数量。', 'zh-Hant': '請選擇數量。' }],
+    [/^コースを選んで/, { en: 'Please choose a course.', 'zh-Hans': '请选择套餐。', 'zh-Hant': '請選擇套餐。' }],
+    [/^通信できませんでした/, { en: T.en.netErr, 'zh-Hans': T['zh-Hans'].netErr, 'zh-Hant': T['zh-Hant'].netErr }],
+  ]
+  const FALLBACK = { en: 'Could not complete the request. Please check your entries and try again.', 'zh-Hans': '无法完成操作，请确认输入内容后重试。', 'zh-Hant': '無法完成操作，請確認輸入內容後重試。' }
+  function tr(msg) {
+    if (state.lang === 'ja') return msg
+    for (const [re, m] of SERVER_MSG) { const hit = msg.match(re); if (hit) return m[state.lang].replace('$1', hit[1] || '') }
+    return FALLBACK[state.lang]
+  }
+
+  // ───── サーバーとのやりとり（Apps Script の外ではお試しデータ） ─────
+  // Googleの外（ホームページなど）に置いたときは、ここに書いたApps ScriptのURLを呼ぶ
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyj2LRjAUOHUMJBQ3aeFvBXoG6_9E3hayxzNowuUg3EHupkd2WNzEx3S8SuY-NaUeaTOw/exec'
+  const isGas = typeof google !== 'undefined' && google.script && google.script.run
+  // ?preview を付けて開くと「お試し表示」になる：まだ始めていないお店の画面も見られる。Google には何も送らず、予約も入らない（空きはにせの数字）
+  const isPreview = /[?&]preview\b/.test(location.search)
+  // どこから来たか（経路）。予約と一緒に送り、シートの「経路」の列に入る。
+  // リンクに付けた ?from=insta / ?from=google が一番確か。無いときは、アプリの種類とリンク元から当てる（auto: を頭に付ける）
+  const SOURCE = (() => {
+    const q = new URLSearchParams(location.search)
+    const from = (q.get('from') || q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20)
+    if (from) return from
+    const ua = navigator.userAgent || ''
+    let host = ''
+    try { host = new URL(q.get('r') || document.referrer).hostname.toLowerCase() } catch (e) {}
+    if (/Instagram/i.test(ua) || /instagram\./.test(host)) return 'auto:instagram'
+    if (/\bLine\//i.test(ua) || /(^|\.)line\.me$/.test(host)) return 'auto:line'
+    if (/FBAN|FBAV/i.test(ua) || /facebook\./.test(host)) return 'auto:facebook'
+    if (/google\./.test(host) || /\bGSA\//.test(ua)) return 'auto:google'
+    if (host && host !== location.hostname && !/github\.io$/.test(host)) return 'auto:' + host.replace(/^www\./, '').slice(0, 30)
+    return ''
+  })()
+  const isApi = !isGas && !isPreview && (/^https?:$/.test(location.protocol) || /[?&]api\b/.test(location.search))
+  function call(name, ...args) {
+    if (isApi) {
+      // text/plain で送ると、ブラウザの事前確認（CORS）なしで届く。Googleのログイン情報は送らない
+      return fetch(API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args }) })
+        .then((r) => r.json())
+        .catch(() => { throw new Error('通信できませんでした。電波のよい所でもう一度お試しください。') })
+        .then((res) => { if (!res.ok) throw new Error(res.error); return res.result })
+    }
+    if (!isGas) return Promise.resolve().then(() => demo[name](...args))
+    return new Promise((resolve, reject) => {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args)
+    })
+  }
+  function urlParams() {
+    if (!isGas) return Promise.resolve(Object.fromEntries(new URLSearchParams(location.search)))
+    return new Promise((resolve) => google.script.url.getLocation((loc) => resolve(loc.parameter || {})))
+  }
+  const demo = {
+    getConfig() {
+      const t = new Date(); const today = ymd(t); t.setDate(t.getDate() + 60)
+      const en = { 南大門: 'Yakiniku Nandaimon Shinmachi', 帆立家: 'Aomori Hotateya', 柿源: 'Unagi Kakigen' }
+      const label = { 南大門: '焼肉 南大門 新町店', 帆立家: '青森 帆立家', 柿源: 'うなぎの柿源' }
+      return { stores: BUILTIN.stores.filter((s) => isPreview || s.open !== false).map((s) => Object.assign({}, s, { label: label[s.name] || s.name, en: en[s.name] })), minDate: today, maxDate: ymd(t), closedDates: [], cancelFeePerPerson: 3000, lateReleaseMinutes: 15 }
+    },
+    getAvailability(store) {
+      // お試し表示：ふだんの日の時間だけを並べる（年末年始などの日ごとの決まりは、ここには出ない）
+      const lunch = { 南大門: ['11:00', '11:30', '12:00', '12:30', '13:00', '13:30'], 帆立家: ['11:00', '12:00', '13:00'], 柿源: ['11:00', '12:00', '13:00'] }[store] || []
+      const slots = lunch.map((time) => ({ time, left: 20, past: false }))
+      for (let m = 17 * 60; m <= (store === '柿源' ? 19 : 21) * 60; m += 120) {
+        const time = String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
+        slots.push({ time, left: time === '21:00' ? 0 : time === '19:00' ? 3 : 20, past: false })
+      }
+      return { closed: false, slots }
+    },
+    reserve(form) { return { id: form.date.replace(/-/g, '').slice(2) + '-DEMO' } },
+    reserveTakeout(form) { return { id: form.date.replace(/-/g, '').slice(2) + '-DEMO' } },
+  }
+
+  // ───── 小さな道具 ─────
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+  function fmtDate(s) { const [y, m, d] = s.split('-').map(Number); return t('day')(y, m, d, new Date(y, m - 1, d).getDay()) }
+  function errMsg(e) { return tr((e && e.message ? e.message : String(e)).replace(/^Error:\s*/, '')) }
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
+  function storeConf() { return state.config.stores.find((s) => s.name === state.store) }
+  // 英語ではお店の名前をローマ字で出す（中国語は漢字のまま）
+  function storeLabel(name) { const s = state.config && state.config.stores.find((x) => x.name === name); if (!s) return name; return state.lang === 'en' && s.en ? s.en : s.label || name }
+  // 日本の番号（0から）か、海外の番号（+国番号から）
+  // 電話番号：日本の番号のほか、海外の番号（+81…、0081…、国番号つきの数字だけ）も受ける
+  const phoneOk = (v) => { const p = v.trim().normalize('NFKC').replace(/[^\d+]/g, '').replace(/(?!^)\+/g, ''); return /^0\d{9,10}$/.test(p) || /^\+\d{8,15}$/.test(p) || /^00\d{8,15}$/.test(p) || (state.lang !== 'ja' && /^\d{8,15}$/.test(p)) }
+  // ───── 海外の電話番号：国の番号を選んで、そのあとの番号を入れる ─────
+  // よく来られる国・地域を先に並べる（[国の記号, 国の番号]）。名前は選んだ言語で出す
+  const TOP_DIALS = ['TW', 'HK', 'CN', 'KR', 'US', 'TH', 'SG', 'MY', 'AU', 'PH', 'ID', 'VN', 'IN', 'GB', 'FR', 'DE', 'IT', 'ES', 'CA', 'NZ', 'MO']
+  // 世界の国・地域（国の記号＋国の番号）。上の「よく来られる国」のあとに、名前の順で並べる
+  const DIALS = ('AF93 AL355 DZ213 AS1684 AD376 AO244 AI1264 AG1268 AR54 AM374 AW297 AU61 AT43 AZ994 BS1242 BH973 BD880 BB1246 BY375 BE32 BZ501 BJ229 BM1441 BT975 BO591 BA387 BW267 BR55 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 KY1345 CF236 TD235 CL56 CN86 CO57 KM269 CG242 CD243 CK682 CR506 CI225 HR385 CU53 CW599 CY357 CZ420 DK45 DJ253 DM1767 DO1 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FO298 FJ679 FI358 FR33 GF594 PF689 GA241 GM220 GE995 DE49 GH233 GI350 GR30 GL299 GD1473 GP590 GU1671 GT502 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IL972 IT39 JM1876 JO962 KZ7 KE254 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 MX52 FM691 MD373 MC377 MN976 ME382 MA212 MZ258 MM95 NA264 NR674 NP977 NL31 NC687 NZ64 NI505 NE227 NG234 MK389 MP1670 NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1 QA974 RE262 RO40 RU7 RW250 KN1869 LC1758 VC1784 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SK421 SI386 SB677 SO252 ZA27 KR82 SS211 ES34 LK94 SD249 SR597 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TO676 TT1868 TN216 TR90 TM993 TC1649 TV688 UG256 UA380 AE971 GB44 US1 UY598 UZ998 VU678 VE58 VN84 VG1284 VI1340 YE967 ZM260 ZW263')
+    .split(' ').map((x) => [x.slice(0, 2), x.slice(2)])
+  const flag = (cc) => String.fromCodePoint(...cc.split('').map((c) => 0x1F1E6 + c.charCodeAt(0) - 65))
+  function regionName(cc) { try { return new Intl.DisplayNames([state.lang], { type: 'region' }).of(cc) || cc } catch (e) { return cc } }
+  let abroadTouched = false
+  // 端末の言語から、国・地域の見当をつける（わからなければ、お客さまに選んでもらう）
+  function guessRegion() {
+    for (const l of (navigator.languages || [navigator.language || ''])) {
+      const m = String(l).match(/[-_]([A-Za-z]{2})$/); const cc = m && m[1].toUpperCase()
+      if (cc && DIALS.some((d) => d[0] === cc)) return cc
+    }
+    return state.lang === 'zh-Hant' ? 'TW' : state.lang === 'zh-Hans' ? 'CN' : ''
+  }
+  function dialOptions() {
+    const opt = ([cc, n]) => '<option value="' + cc + '">' + flag(cc) + ' +' + n + '　' + esc(regionName(cc)) + '</option>'
+    const top = TOP_DIALS.map((cc) => DIALS.find((d) => d[0] === cc))
+    const rest = DIALS.filter((d) => TOP_DIALS.indexOf(d[0]) < 0).map((d) => [d, regionName(d[0])]).sort((x, y) => x[1].localeCompare(y[1], state.lang)).map((x) => x[0])
+    return top.map(opt).join('') + '<option disabled>──────────</option>' + rest.map(opt).join('')
+  }
+  function renderDial() {
+    const sel = $('dial'); const keep = sel.options.length ? sel.value : guessRegion()
+    sel.innerHTML = '<option value="">' + esc(t('dialPick')) + '</option>' + dialOptions() + '<option value="other">🌐 ' + esc(t('dialOther')) + '</option>'
+    sel.value = keep
+    // 日本語以外の画面では、はじめから海外の番号の入力にしておく（日本の番号の人はチェックを外す）
+    if (!abroadTouched) $('abroad').checked = state.lang !== 'ja'
+    const on = $('abroad').checked
+    sel.hidden = !on
+    $('phone').placeholder = !on ? t('phPhone') : sel.value === 'other' ? '+__ ________' : t('phAbroad')
+  }
+  // 送る電話番号。海外の番号は「+国の番号＋番号（先頭の0は取る）」にまとめる
+  function phoneValue() {
+    const raw = $('phone').value.trim().normalize('NFKC')
+    if (!$('abroad').checked || !raw) return raw
+    const d = DIALS.find((x) => x[0] === $('dial').value)
+    if (!d) return raw
+    if (/^(\+|00)/.test(raw.replace(/[^\d+]/g, ''))) return raw // 国の番号から入れてくれたときは、そのまま
+    return '+' + d[1] + raw.replace(/\D/g, '').replace(/^0+/, '')
+  }
+  // 電話番号のまちがい（なければ空）
+  function phoneProblem() {
+    const raw = $('phone').value.trim()
+    if (!raw) return ''
+    if ($('abroad').checked) {
+      if (!$('dial').value) return t('badDial')
+      const p = phoneValue().replace(/[^\d+]/g, '')
+      return (/^\+\d{8,15}$/.test(p) || /^00\d{8,15}$/.test(p)) ? '' : ($('dial').value === 'other' ? t('badPhone') : t('badAbroad'))
+    }
+    return phoneOk(raw) ? '' : t('badPhone')
+  }
+  // お名前：日本語の画面ではカタカナだけ（ひらがな・半角カナはカタカナに直す）
+  const toKatakana = (v) => v.normalize('NFKC').replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s　]+/g, ' ').trim()
+  const nameOk = (v) => !!v.trim() && (state.lang !== 'ja' || (/^[\u30A1-\u30FA\u30FC・ ]+$/.test(toKatakana(v)) && /[\u30A1-\u30FA]/.test(toKatakana(v))))
+
+  // ───── 言語 ─────
+  function pickLang(params) {
+    let saved = ''
+    try { saved = localStorage.getItem('reserve-lang') || '' } catch (e) {}
+    const want = params.lang || saved || (navigator.languages || [navigator.language || 'ja'])[0] || 'ja'
+    if (LANGS.indexOf(want) >= 0) return want
+    const l = want.toLowerCase()
+    if (l.startsWith('ja')) return 'ja'
+    if (/^zh-(tw|hk|mo|hant)/.test(l)) return 'zh-Hant'
+    if (l.startsWith('zh')) return 'zh-Hans'
+    return 'en'
+  }
+  function setLang(lang) {
+    state.lang = lang
+    try { localStorage.setItem('reserve-lang', lang) } catch (e) {}
+    document.documentElement.lang = lang
+    document.querySelectorAll('#langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)))
+    document.querySelectorAll('[data-t]').forEach((el) => { if (el.hasAttribute('data-html')) el.innerHTML = t(el.dataset.t); else el.textContent = t(el.dataset.t) })
+    $('name').placeholder = t('phNamePh'); renderDial()
+    if (!state.config) return
+    document.querySelectorAll('#stores .chip').forEach((b) => { b.textContent = storeLabel(b.dataset.store) })
+    showTitle()
+    applyMode()
+    fillPeople(state.store ? storeConf().maxPartySize : 8)
+    renderPlan()
+    setDate($('date').value)
+    renderCal()
+    showTel()
+    if (state.closedMsg) $('slots').innerHTML = '<p class="note">' + esc(tr(state.closedMsg)) + '</p>'
+    else if (state.slots.length) renderSlots()
+    else if (!state.store) $('slots').innerHTML = '<p class="note">' + t('needStore') + '</p>'
+    else if (!$('date').value) $('slots').innerHTML = '<p class="note">' + t('needDate') + '</p>'
+    ;['phone', 'name'].forEach((id) => { if ($(id + 'Err').textContent) $(id).dispatchEvent(new Event('blur')) })
+    if (!$('confirm').hidden) showSummary()
+    if (!$('done').hidden) showDoneText()
+    $('formErr').textContent = ''; $('submitErr').textContent = ''
+    if (state.notOpen) showNotOpen()
+  }
+  function showNotOpen() {
+    document.body.classList.remove('picking')
+    $('form').hidden = true; $('langs').hidden = true
+    $('lead').innerHTML = 'このお店のネット予約は、ただいま準備中です。<br>Online reservations for this restaurant are not available yet.'
+  }
+  document.querySelectorAll('#langs button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang) })
+  function showTitle() {
+    if (state.store) {
+      $('title').innerHTML = t('title')(storeLabel(state.store))
+      $('title').classList.toggle('long', storeLabel(state.store).length > 12)
+      document.title = t('docTitle')(storeLabel(state.store))
+    } else {
+      $('title').textContent = t('reserveOnly'); document.title = t('reserveOnly')
+    }
+  }
+  function showTel() {
+    const s = state.store && storeConf()
+    $('tel').innerHTML = s && s.phone ? t('tel') + '<br><a href="tel:' + esc(s.phone.replace(/[^\d+]/g, '')) + '">' + esc(s.phone) + '</a>' : ''
+  }
+
+  // ───── はじめ ─────
+  // お店の設定は、このページの中にも同じものを持っておく（Googleの返事を待たずに、すぐ画面を出すため）。
+  // 開いたあとでGoogleから最新の設定を受け取り、違っていたらそちらに差しかえる。
+  // Code.gs の STORES・DAYS_AHEAD・CLOSED_DATES・CANCEL_FEE_PER_PERSON・LATE_RELEASE_MINUTES を変えたら、ここも合わせると表示が速いまま。
+  // 南大門のコース（Code.gs の STORES.南大門 と同じにする）
+  const NANDAIMON_COURSES = [
+      { id: 'mankitsu', price: 3300, img: 'https://reserve-hotateya.github.io/img/course-mankitsu.jpg',
+        name: { ja: '焼肉満喫コース', en: 'Yakiniku Feast Course', 'zh-Hans': '烤肉尽享套餐', 'zh-Hant': '燒肉盡享套餐' },
+        items: { ja: 'コリコリタン塩・国産トントロ・国産牛カルビ・ジューシーカルビ・ハラミ・牛バラカルビ・青森県産豚ホルモン・キムチ盛合せ・野菜サラダ・ヤンニョン豆腐・ライスとスープ',
+          en: 'Salted tongue, pork jowl, beef kalbi, juicy kalbi, skirt steak, beef belly, Aomori pork offal, kimchi, salad, yangnyeom tofu, rice & soup',
+          'zh-Hans': '盐味牛舌・国产猪颈肉・国产牛五花・多汁牛五花・横膈膜・牛腩・青森猪内脏・泡菜拼盘・蔬菜沙拉・韩式辣酱豆腐・米饭和汤',
+          'zh-Hant': '鹽味牛舌・國產豬頸肉・國產牛五花・多汁牛五花・橫膈膜・牛腩・青森豬內臟・泡菜拼盤・蔬菜沙拉・韓式辣醬豆腐・白飯和湯' } },
+      { id: 'yokubari', price: 3300, img: 'https://reserve-hotateya.github.io/img/course-yokubari.jpg',
+        name: { ja: 'よくばりコース', en: 'Yokubari Course (with free rice refills)', 'zh-Hans': '丰盛套餐（米饭免费续）', 'zh-Hant': '豐盛套餐（白飯免費續）' },
+        items: { ja: '国産トントロ・津軽どり・鶏ネクタイ・ジューシーカルビ・ハラミ・牛バラカルビ・豚バラカルビ・カクテキ・ライス（お替り自由）',
+          en: 'Pork jowl, Tsugaru chicken, chicken neck, juicy kalbi, skirt steak, beef belly, pork belly, radish kimchi, rice (free refills)',
+          'zh-Hans': '国产猪颈肉・津轻鸡・鸡颈肉・多汁牛五花・横膈膜・牛腩・猪五花・萝卜泡菜・米饭（免费续）',
+          'zh-Hant': '國產豬頸肉・津輕雞・雞頸肉・多汁牛五花・橫膈膜・牛腩・豬五花・蘿蔔泡菜・白飯（免費續）' } },
+      { id: 'karubi', price: 3300, img: 'https://reserve-hotateya.github.io/img/course-karubi.jpg',
+        name: { ja: 'カルビ三昧コース', en: 'Kalbi Lovers Course', 'zh-Hans': '牛五花尽享套餐', 'zh-Hant': '牛五花盡享套餐' },
+        items: { ja: '塩カルビ・国産牛カルビ・コリコリカルビ・ジューシーカルビ・牛バラカルビ・コロコロカルビ・豚バラカルビ・キムチ盛合せ・野菜サラダ・サンチュ・ヤンニョン豆腐・ライスとスープ',
+          en: 'Salted kalbi, beef kalbi, crunchy kalbi, juicy kalbi, beef belly, diced kalbi, pork belly, kimchi, salad, lettuce wraps, yangnyeom tofu, rice & soup',
+          'zh-Hans': '盐味牛五花・国产牛五花・脆口牛五花・多汁牛五花・牛腩・牛五花粒・猪五花・泡菜拼盘・蔬菜沙拉・生菜・韩式辣酱豆腐・米饭和汤',
+          'zh-Hant': '鹽味牛五花・國產牛五花・脆口牛五花・多汁牛五花・牛腩・牛五花粒・豬五花・泡菜拼盤・蔬菜沙拉・生菜・韓式辣醬豆腐・白飯和湯' } },
+      { id: 'tokusen', price: 4400, tableSize: 4, img: 'https://reserve-hotateya.github.io/img/course-tokusen.jpg',
+        name: { ja: '特選焼肉コース', en: 'Premium Yakiniku Course', 'zh-Hans': '特选烤肉套餐', 'zh-Hant': '特選燒肉套餐' },
+        items: { ja: 'タン塩・津軽どり・国産牛厚切りカルビ・厚切りハラミ・黒毛和牛焼きしゃぶカルビ・国産牛ホルモン・焼野菜盛合せ・キムチ盛合せ・野菜サラダ・サンチュ・ヤンニョン豆腐・海苔まみれご飯 または ハーフ冷麺',
+          en: 'Salted tongue, Tsugaru chicken, thick-cut beef kalbi, thick-cut skirt steak, Kuroge Wagyu thin-sliced kalbi, beef offal, grilled vegetables, kimchi, salad, lettuce wraps, yangnyeom tofu, seaweed rice or half cold noodles',
+          'zh-Hans': '盐味牛舌・津轻鸡・国产厚切牛五花・厚切横膈膜・黑毛和牛薄切牛五花・国产牛内脏・烤蔬菜拼盘・泡菜拼盘・蔬菜沙拉・生菜・韩式辣酱豆腐・海苔饭 或 半份冷面',
+          'zh-Hant': '鹽味牛舌・津輕雞・國產厚切牛五花・厚切橫膈膜・黑毛和牛薄切牛五花・國產牛內臟・烤蔬菜拼盤・泡菜拼盤・蔬菜沙拉・生菜・韓式辣醬豆腐・海苔飯 或 半份冷麵' } },
+    ]
+  const BUILTIN = {
+    stores: [
+      { name: '南大門', open: false, label: '焼肉 南大門 新町店', en: 'Yakiniku Nandaimon Shinmachi', maxPartySize: 8, closedWeekdays: [], closedDates: ['2027-01-06'], phone: '017-777-2377', courses: NANDAIMON_COURSES, courseRule: { minPeople: 2, daysBefore: 1 }, drink: { price: 2200, minutes: 100, lastOrder: 20 }, tableSize: 4, busyTableSize: 5, busyWeekdays: [5, 6, 0], busyDates: ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'], snugChoice: false, seatLimit: { from: '00:00', minutes: 120, lastOrder: 90 }, minDaysAhead: 1, cutoffTime: '22:00', kidsAge: 'under4th', seatTypes: [], takeout: null },
+      { name: '帆立家', label: '青森 帆立家', en: 'Aomori Hotateya', maxPartySize: 8, closedWeekdays: [], closedDates: ['2027-01-07'], phone: '017-757-9255', courses: [], courseRule: null, drink: null, tableSize: 4, busyTableSize: 0, busyWeekdays: [], busyDates: [], snugChoice: true, walkIn: true, seatLimit: { from: '00:00', minutes: 120, lastOrder: 90 }, minDaysAhead: 1, cutoffTime: '23:00', kidsAge: 'preschool', seatTypes: [], takeout: null },
+      { name: '柿源', open: false, label: 'うなぎの柿源', en: 'Unagi Kakigen', maxPartySize: 8, closedWeekdays: [], closedDates: ['2027-01-05'], phone: '017-763-0015', courses: [], courseRule: null, drink: null, tableSize: 6, busyTableSize: 0, busyWeekdays: [], busyDates: [], snugChoice: false, seatLimit: { from: '00:00', minutes: 120, lastOrder: 90 }, minDaysAhead: 1, cutoffTime: '', kidsAge: '', seatTypes: [{ max: 1, ja: 'カウンター', en: 'Counter', 'zh-Hans': '吧台座位', 'zh-Hant': '吧台座位' }, { max: 2, ja: '2名席', en: 'Table for 2', 'zh-Hans': '2人桌', 'zh-Hant': '2人桌' }, { max: 4, ja: '4名席', en: 'Table for 4', 'zh-Hans': '4人桌', 'zh-Hant': '4人桌' }, { max: 6, perSlot: 2, ja: '6名席', en: 'Table for 6', 'zh-Hans': '6人桌', 'zh-Hant': '6人桌' }],
+        // うな重のテイクアウト（Code.gs の takeout と同じにしておく。2026-12-21 にお店から：10時〜20時・税込の金額・10個以上は2日前まで）
+        takeout: { online: false, times: [['10:00', '20:00']], stepMinutes: 30, minutes: 30, bulk: { qty: 10, daysBefore: 2 }, dateTimes: { '2026-12-31': [['10:00', '16:00']], '2027-01-01': [['17:00', '20:00']] }, items: [
+          { id: 'nami', short: '並', price: 1922, name: { ja: 'うな重（並）', en: 'Unaju – Regular', 'zh-Hans': '鳗鱼饭（并）', 'zh-Hant': '鰻魚飯（並）' } },
+          { id: 'jo', short: '上', price: 3434, name: { ja: 'うな重（上）', en: 'Unaju – Premium', 'zh-Hans': '鳗鱼饭（上）', 'zh-Hant': '鰻魚飯（上）' } },
+          { id: 'tokujo', short: '特上', price: 5162, name: { ja: 'うな重（特上）', en: 'Unaju – Special Premium', 'zh-Hans': '鳗鱼饭（特上）', 'zh-Hant': '鰻魚飯（特上）' } },
+        ] } },
+    ],
+    daysAhead: 60, closedDates: [], cancelFeePerPerson: 3000, lateReleaseMinutes: 15,
+  }
+  function jstNow() { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) }
+  function jstToday() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) }
+  function addDays(ds, n) { const [y, m, d] = ds.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)) }
+  function builtinConfig() {
+    const today = jstToday()
+    return { stores: BUILTIN.stores.filter((s) => isPreview || s.open !== false), minDate: today, maxDate: addDays(today, BUILTIN.daysAhead), closedDates: BUILTIN.closedDates, cancelFeePerPerson: BUILTIN.cancelFeePerPerson, lateReleaseMinutes: BUILTIN.lateReleaseMinutes }
+  }
+
+  let fixedStore = null
+  function buildStoreChips() {
+    $('stores').innerHTML = ''
+    state.config.stores.forEach((s) => {
+      const b = document.createElement('button')
+      b.type = 'button'; b.className = 'chip'; b.dataset.store = s.name; b.setAttribute('aria-pressed', String(s.name === state.store))
+      b.onclick = () => selectStore(s.name)
+      $('stores').appendChild(b)
+    })
+  }
+  // お店ごとのアドレス（reserve-nandaimon.github.io など）で開いたら、そのお店に決める。ほかは帆立家
+  const HOST_STORE = { 'reserve-nandaimon.github.io': '南大門', 'reserve-kakigen.github.io': '柿源' }
+  const DEFAULT_STORE = HOST_STORE[location.hostname] || '帆立家'
+  function start(config, params) {
+    state.config = config
+    state.view = config.minDate.slice(0, 7)
+    // ?store=帆立家 のように開くと、そのお店に決まった画面になる（Googleマップやインスタのリンク用）
+    // お店の名前のないリンク（帆立家が先に配ったリンク）は、帆立家に決める。ほかのお店は ?store=柿源 のように開く
+    const want = params.store || DEFAULT_STORE
+    fixedStore = config.stores.find((s) => s.name === want || s.en === want) || null
+    // まだネット予約を始めていないお店のリンクから来たときは、「準備中」を出す（ほかのお店の予約画面は出さない）
+    state.notOpen = !!params.store && !fixedStore
+    // 始めているお店が1つだけなら、そのお店に決まった画面にする
+    if (!fixedStore && !state.notOpen && config.stores.length === 1) fixedStore = config.stores[0]
+    if (fixedStore) {
+      $('storeCard').hidden = true
+      document.querySelectorAll('#form .step .n').forEach((el, i) => { if (i > 0) el.textContent = String(i).padStart(2, '0') })
+      state.store = fixedStore.name
+    } else {
+      buildStoreChips()
+    }
+    setLang(pickLang(params))
+    if (fixedStore) selectStore(fixedStore.name)
+    // ?mode=takeout のように開くと、選ぶ画面を出さずにそのまま始める
+    if (params.mode === 'takeout' || params.mode === 'seat') setMode(params.mode)
+    // はじめの言語えらび：お店の名前を日本語と英語で出しておく
+    // お店が決まっているときは「店名（改行）ご予約」
+    $('pickName').innerHTML = fixedStore ? esc(fixedStore.label || fixedStore.name) + '<br>ご予約' : 'ご予約'
+    $('pickSub').textContent = fixedStore && fixedStore.en ? fixedStore.en + ' Reservation' : 'Reservation'; $('pickSub').hidden = !!fixedStore && !fixedStore.en
+    if (params.lang) document.body.classList.remove('picking')
+    maybeChoose()
+  }
+  document.querySelectorAll('[data-pick]').forEach((b) => {
+    b.onclick = () => { setLang(b.dataset.pick); document.body.classList.remove('picking'); maybeChoose(); window.scrollTo(0, 0) }
+  })
+  // Googleから受け取った最新の設定が、ページの中のものと違っていたら差しかえる
+  function applyServerConfig(config) {
+    if (JSON.stringify(config) === JSON.stringify(state.config)) return
+    state.config = config
+    if (state.store && !storeConf()) state.store = ''
+    if (!fixedStore) buildStoreChips()
+    if (state.view < config.minDate.slice(0, 7)) state.view = config.minDate.slice(0, 7)
+    if ($('date').value && dayClosed($('date').value)) { setDate(''); loadSlots() }
+    setLang(state.lang)
+  }
+  function reveal() {
+    // フォントを待つのは最大0.8秒まで（それ以上は待たずに出す）
+    const wait = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()
+    Promise.race([wait, new Promise((r) => setTimeout(r, 800))]).then(() => document.body.classList.remove('loading'))
+  }
+  setLang(pickLang(Object.fromEntries(new URLSearchParams(location.search))))
+  urlParams().then((params) => {
+    $('demo').hidden = isGas || isApi
+    start(builtinConfig(), params)
+    reveal()
+    // 裏で最新の設定を受け取る（Google側を起こしておく役目もあり、このあとの空き確認が速くなる）
+    call('getConfig').then(applyServerConfig).catch(() => {})
+  }).catch((e) => { $('formErr').textContent = t('loadErr') + errMsg(e); reveal() })
+
+  function selectStore(name) {
+    state.store = name
+    document.querySelectorAll('#stores .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.store === name)))
+    showTitle()
+    fillPeople(storeConf().maxPartySize)
+    state.plan = ''; state.course = ''; state.tables = 0
+    state.mode = 'seat'; state.modeChosen = false; state.qty = {}
+    applyMode()
+    renderPlan()
+    if ($('date').value && dayClosed($('date').value)) setDate('')
+    renderCal()
+    showTel()
+    loadSlots()
+    maybeChoose()
+  }
+
+  // ───── 席の予約／テイクアウト（テイクアウトのあるお店だけ、言語のあとに選ぶ） ─────
+  // online: false のお店は、テイクアウトをネットで受けない（席の予約のページに「お電話ください」と出す）
+  function storeTakeout() { const s = state.config && state.store && storeConf(); return (s && s.takeout && s.takeout.online !== false && s.takeout) || null }
+  function takeoutByPhone() { const s = state.config && state.store && storeConf(); return !!(s && s.takeout && s.takeout.online === false && s.phone) }
+  function isTakeout() { return state.mode === 'takeout' && !!storeTakeout() }
+  function itemName(i) { return i.name[state.lang] || i.name.ja }
+  function orderItems() { const tk = storeTakeout(); return tk ? tk.items.map((i) => ({ item: i, qty: state.qty[i.id] || 0 })).filter((x) => x.qty > 0) : [] }
+  function orderText() { return orderItems().map((x) => itemName(x.item) + ' × ' + x.qty).join(state.lang === 'en' ? ', ' : '、') }
+  function orderTotal() { return orderItems().reduce((n, x) => n + x.item.price * x.qty, 0) }
+  function pickupTimes() {
+    const tk = storeTakeout(); const out = []
+    ;((tk.dateTimes || {})[$('date').value] || tk.times).forEach(([a, b]) => { const m = (x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)); for (let i = m(a); i <= m(b); i += tk.stepMinutes) out.push(String(i / 60 | 0).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0')) })
+    return out
+  }
+  function maybeChoose() {
+    if (storeTakeout() && !state.modeChosen && !state.notOpen && !document.body.classList.contains('picking')) document.body.classList.add('choosing')
+  }
+  function setMode(mode) {
+    state.mode = mode; state.modeChosen = true
+    document.body.classList.remove('choosing')
+    applyMode(); renderPlan(); renderSeat(); loadSlots()
+    window.scrollTo(0, 0)
+  }
+  // 選んだ内容に合わせて、見出し・案内・キャンセルの文を入れかえる（言語を変えたときも呼ぶ）
+  function applyMode() {
+    const tk = isTakeout()
+    $('seatPart').hidden = tk; $('toPart').hidden = !tk
+    $('modeBack').hidden = !storeTakeout()
+    $('toPhone').hidden = !takeoutByPhone()
+    $('toPhone').innerHTML = takeoutByPhone() ? t('toByPhone') + '<br><a href="tel:' + esc(storeConf().phone.replace(/[^\d+]/g, '')) + '">' + esc(storeConf().phone) + '</a>' : ''
+    $('modeName').textContent = state.store ? storeLabel(state.store) : ''
+    $('stWhen').textContent = t(tk ? 'toStep' : 'stWhen'); $('lead').textContent = t(tk ? 'toLead' : 'lead')
+    $('timeLabel').textContent = t(tk ? 'toTime' : 'time')
+    $('confirmTitle').textContent = t(tk ? 'toConfirmTitle' : 'confirmTitle'); $('submit').textContent = submitLabel()
+    $('doneTitle').textContent = t(tk ? 'toDone' : 'doneTitle'); $('doneMail').innerHTML = t(tk ? 'toDoneMail' : 'doneMail')
+    const policy = tk ? t('toPolicy') : t('policy')(state.config.cancelFeePerPerson, state.config.lateReleaseMinutes)
+    $('policy').innerHTML = policy; $('policy2').innerHTML = policy
+    renderItems()
+  }
+  function submitLabel() { return t(isTakeout() ? 'toSubmit' : 'submit') }
+  // 数が多い注文（例：10個以上）で、選んだ日が締め切りより近いとき true
+  function bulkLate() {
+    const tk = storeTakeout(); const d = $('date').value
+    if (!tk || !tk.bulk || !d || !isTakeout()) return false
+    const n = tk.items.reduce((a, i) => a + (state.qty[i.id] || 0), 0)
+    return n >= tk.bulk.qty && d < addDays(state.config.minDate, tk.bulk.daysBefore)
+  }
+  function renderItems() {
+    const tk = storeTakeout()
+    if (!tk) { $('toItems').innerHTML = ''; return }
+    $('toItems').innerHTML = tk.items.map((i) => { const n = state.qty[i.id] || 0
+      return '<div class="to-item"><div><b>' + esc(itemName(i)) + '</b>' + (i.price ? '<small>' + esc(t('yen')(i.price)) + '（' + esc(t('toTax')) + '）</small>' : '') + '</div>'
+        + '<div class="qty"><button type="button" data-qty="' + esc(i.id) + '" data-d="-1" aria-label="−"' + (n ? '' : ' disabled') + '>−</button><output>' + n + '</output><button type="button" data-qty="' + esc(i.id) + '" data-d="1" aria-label="+"' + (n >= 99 ? ' disabled' : '') + '>＋</button></div></div>' }).join('')
+    const total = orderTotal()
+    $('toTotal').innerHTML = (total ? t('toTotal') + '<b>' + esc(t('yen')(total)) + '</b>（' + esc(t('toTax')) + '）' : '')
+      + (tk.bulk ? '<small class="to-note' + (bulkLate() ? ' warn' : '') + '">' + esc(t('toBulk')(tk.bulk.qty, tk.bulk.daysBefore)) + '</small>' : '')
+  }
+  $('toItems').onclick = (ev) => {
+    const b = ev.target.closest('[data-qty]'); if (!b) return
+    state.qty[b.dataset.qty] = Math.max(0, Math.min(99, (state.qty[b.dataset.qty] || 0) + Number(b.dataset.d)))
+    renderItems(); update()
+  }
+  document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.mode) })
+  $('modeBack').onclick = () => { state.modeChosen = false; maybeChoose(); window.scrollTo(0, 0) }
+  // テイクアウト：受け取りの時間（席の空きとは関係がないので、決まった時間をそのまま並べる）
+  function renderPickup() {
+    $('slots').innerHTML = ''; $('peopleErr').textContent = ''
+    const times = pickupTimes()
+    if (times.indexOf(state.time) < 0) state.time = ''
+    times.forEach((tm) => {
+      const b = document.createElement('button')
+      b.type = 'button'; b.className = 'chip'; b.textContent = tm
+      b.setAttribute('aria-pressed', String(state.time === tm))
+      b.onclick = () => { state.time = tm; renderPickup() }
+      $('slots').appendChild(b)
+    })
+    update()
+  }
+
+  // 大人とお子さまを選ぶと、合計の人数を出す（合計がネットで受ける上限を超えないように、選べる数をしぼる）
+  let partyMax = 8
+  function fillPeople(max) {
+    partyMax = max
+    $('bigParty').textContent = t('bigParty')(max + 1)
+    renderParty()
+  }
+  function fillSelect(el, from, to, val, label) {
+    el.innerHTML = ''
+    for (let i = from; i <= to; i++) el.add(new Option(label(i), String(i)))
+    el.value = String(Math.max(from, Math.min(val, to)))
+  }
+  function renderParty() {
+    let a = Number($('adults').value) || 2, k = Number($('kids').value) || 0
+    a = Math.min(a, partyMax); k = Math.min(k, partyMax - a)
+    fillSelect($('adults'), 1, partyMax - k, a, t('guests'))
+    fillSelect($('kids'), 0, partyMax - a, k, t('guests'))
+    $('people').value = String(a + k)
+    $('peopleTotal').innerHTML = t('total') + '<b>' + esc(t('guestsSama')(a + k)) + '</b>'
+    const s = state.store && storeConf()
+    $('kidsAge').textContent = s && s.kidsAge === 'preschool' ? t('kidsAgePre') : s && s.kidsAge === 'under4th' ? t('kidsAgeU4') : t('kidsAge')
+    $('adultsAge').textContent = s && s.kidsAge === 'under4th' ? t('adultsU4') : ''
+    renderSeat()
+  }
+  function partyChanged() { renderParty(); renderPlan(); if (state.slots.length) renderSlots(); else update() }
+
+  // ───── テーブルの枠で数えるお店（帆立家）：1テーブルの人数＋1名のときだけ「1テーブル／2テーブル」を選ぶ ─────
+  function tableSize() { const s = state.store && storeConf(); return (s && s.tableSize) || 0 }
+  function seatChoice() { const s = state.store && storeConf(); return !!(s && s.snugChoice && s.tableSize) && Number($('people').value) === s.tableSize + 1 }
+  // その日の1テーブルの人数（混む日は多め。tableSize を書いたコースは、いつもその人数）
+  function tableSizeOn(date) {
+    const s = storeConf()
+    const c = state.plan === 'course' && (s.courses || []).find((x) => x.id === state.course)
+    if (c && c.tableSize) return c.tableSize
+    if (!s.busyTableSize || !date) return s.tableSize
+    const [y, m, d] = date.split('-').map(Number)
+    return s.busyWeekdays.indexOf(new Date(y, m - 1, d).getDay()) >= 0 || s.busyDates.indexOf(date) >= 0 ? s.busyTableSize : s.tableSize
+  }
+  // その時間に入れるか（上限のない時間は left が大きい。選ぶ人数のときは、1テーブルで入れれば入れる）
+  function fits(s, people) {
+    if (s.past) return false
+    if (s.tables == null) return s.left >= people
+    // 人数で席が決まるお店（柿源）：その種類の席が埋まっていたら入れない
+    const types = storeConf().seatTypes || []
+    const ti = types.findIndex((x) => people <= x.max)
+    if (s.typeLeft && ti >= 0 && s.typeLeft[ti] === 0) return false
+    return s.tables >= (seatChoice() ? 1 : Math.ceil(people / tableSizeOn($('date').value)))
+  }
+  function renderSeat() {
+    const show = seatChoice() && !isTakeout()
+    $('seatBox').hidden = !show
+    if (!show) { state.tables = 0; $('seatErr').textContent = ''; return }
+    $('seatOneSub').textContent = t('seatOneSub')(tableSize() + 1)
+    const slot = state.slots.find((s) => s.time === state.time)
+    const noTwo = !!(slot && slot.tables != null && slot.tables < 2)
+    if (noTwo && state.tables === 2) state.tables = 0
+    $('seatErr').textContent = noTwo ? t('seatNoTwo') : ''
+    document.querySelectorAll('[data-tables]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.tables) === state.tables))
+      if (b.dataset.tables === '2') b.disabled = noTwo
+    })
+  }
+  document.querySelectorAll('[data-tables]').forEach((b) => {
+    b.onclick = () => { state.tables = Number(b.dataset.tables); renderSeat(); update() }
+  })
+  $('adults').addEventListener('change', partyChanged)
+  $('kids').addEventListener('change', partyChanged)
+  function peopleText(v) {
+    if (!v.kids) return t('guestsSama')(v.people)
+    const [l, r] = state.lang === 'en' ? [' (', ')'] : ['（', '）']
+    return t('guestsSama')(v.people) + l + t('breakdown')(v.adults, v.kids) + r
+  }
+
+  // ───── 席のみ／コース（コースのあるお店だけ出す） ─────
+  function storeCourses() { const s = state.store && storeConf(); return (s && s.courses) || [] }
+  function courseName(c) { return c.name[state.lang] || c.name.ja }
+  // コースを受けられない理由（人数が足りない・日にちが近すぎる）。受けられるなら空
+  function courseBlock() {
+    const r = (storeConf() || {}).courseRule || {}
+    const people = Number($('people').value), date = $('date').value
+    if (r.minPeople && Number($('adults').value) < r.minPeople) return t('courseNoPeople')(r.minPeople)
+    if (r.daysBefore && date && date < addDays(state.config.minDate, r.daysBefore)) return t('courseNoDate')(r.daysBefore)
+    return ''
+  }
+  function renderPlan() {
+    const list = isTakeout() ? [] : storeCourses()
+    $('planBox').hidden = !list.length
+    if (!list.length) { state.plan = ''; state.course = ''; state.drink = false; return }
+    const s = storeConf()
+    if (state.course && !list.some((c) => c.id === state.course)) state.course = ''
+    const block = courseBlock()
+    if (block && state.plan === 'course') state.plan = ''
+    $('courseRuleNote').textContent = s.courseRule ? t('courseRule')(s.courseRule) : ''
+    document.querySelectorAll('[data-plan]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.plan === state.plan))
+      if (b.dataset.plan === 'course') b.disabled = !!block
+    })
+    $('planErr').textContent = block
+    const open = state.plan === 'course'
+    $('courseBox').classList.toggle('open', open)
+    $('courses').innerHTML = list.map((c) => '<button type="button" class="course" data-course="' + esc(c.id) + '" aria-pressed="' + (c.id === state.course) + '"'
+      + (open ? '' : ' tabindex="-1"') + '>' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy" width="473" height="239">' : '') + '<div><b>' + esc(courseName(c)) + '</b>' + (c.items ? '<span class="items">' + esc(c.items[state.lang] || c.items.ja) + '</span>' : '') + '</div>'
+      + '<span>' + t('yen')(c.price) + '<small>' + t('perPerson') + '</small></span></button>').join('')
+    $('courses').querySelectorAll('[data-course]').forEach((b) => { b.onclick = () => { state.course = b.dataset.course; renderPlan(); update() } })
+    $('drinkRow').hidden = !s.drink
+    if (s.drink) {
+      $('drinkTitle').textContent = t('drinkTitle')(s.drink.minutes)
+      $('drinkPrice').innerHTML = '＋' + esc(t('yen')(s.drink.price)) + '<small>' + esc(t('drinkPer')) + '</small>'
+      $('drinkSub').textContent = s.drink.lastOrder ? t('drinkLO')(s.drink.lastOrder) : ''
+    }
+    $('drink').checked = state.drink; $('drink').tabIndex = open ? 0 : -1
+    $('drinkRow').classList.toggle('on', state.drink)
+    $('drinkToggle').textContent = state.drink ? t('drinkAdded') : t('drinkAdd')
+  }
+  $('drink').addEventListener('change', () => { state.drink = $('drink').checked; renderPlan(); update() })
+  document.querySelectorAll('[data-plan]').forEach((b) => {
+    b.onclick = () => { state.plan = b.dataset.plan; renderPlan(); if (state.slots.length) renderSlots(); else update() }
+  })
+  function planText(v) {
+    if (!v.plan) return ''
+    if (v.plan === 'seat') return t('seatOnly')
+    const c = storeCourses().find((x) => x.id === v.course)
+    const d = v.drink && storeConf().drink
+    return c ? t('courseLine')(courseName(c) + (d ? t('withDrink')(d.minutes) : ''), t('yen')(c.price + (d ? d.price : 0)), v.adults) : ''
+  }
+
+  // ───── 月のカレンダー ─────
+  function dayClosed(ds) {
+    const c = state.config
+    if (ds < c.minDate || ds > c.maxDate || c.closedDates.indexOf(ds) >= 0) return true
+    const s = state.store && storeConf()
+    const [y, m, d] = ds.split('-').map(Number)
+    if (s && s.minDaysAhead) {
+      const limit = addDays(c.minDate, s.minDaysAhead)
+      if (ds < limit) return true
+      if (s.cutoffTime && ds === limit && jstNow() >= s.cutoffTime) return true
+    }
+    // テイクアウトで受け取り時間を日で決めてある日（dateTimes）は、席の予約が休みの日でも選べる
+    const tkDay = isTakeout() && !!(storeTakeout().dateTimes || {})[ds]
+    if (s && !tkDay && (s.closedDates || []).indexOf(ds) >= 0) return true
+    return !!(s && s.closedWeekdays.indexOf(new Date(y, m - 1, d).getDay()) >= 0)
+  }
+  function setDate(ds) {
+    $('date').value = ds
+    $('calPicked').innerHTML = ds ? t('picked')(fmtDate(ds)) : t('pickDate')
+    if (isTakeout()) renderItems() // 「10個以上は2日前まで」の注意を出し直す
+  }
+  function renderCal() {
+    const c = state.config
+    const [y, m] = state.view.split('-').map(Number)
+    const first = new Date(y, m - 1, 1)
+    const days = new Date(y, m, 0).getDate()
+    const pad = (n) => String(n).padStart(2, '0')
+    let html = '<div class="cal-head"><button type="button" class="cal-nav" id="calPrev" aria-label="' + t('prev') + '"></button>'
+      + '<div class="cal-title">' + t('calTitle')(y, m) + '</div>'
+      + '<button type="button" class="cal-nav next" id="calNext" aria-label="' + t('next') + '"></button></div><div class="cal-grid">'
+    // 週は月曜始まり
+    for (const i of [1, 2, 3, 4, 5, 6, 0]) html += '<div class="cal-w' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + t('week')[i] + '</div>'
+    for (let i = 0; i < (first.getDay() + 6) % 7; i++) html += '<div></div>'
+    for (let d = 1; d <= days; d++) {
+      const ds = y + '-' + pad(m) + '-' + pad(d)
+      const wd = (first.getDay() + d - 1) % 7
+      const cls = 'cal-day' + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (ds === c.minDate ? ' today' : '')
+      html += '<button type="button" class="' + cls + '" data-date="' + ds + '"' + (dayClosed(ds) ? ' disabled' : '') + ' aria-pressed="' + (ds === $('date').value) + '">' + d + '</button>'
+    }
+    $('cal').innerHTML = html + '</div>'
+    $('calPrev').disabled = state.view <= c.minDate.slice(0, 7)
+    $('calNext').disabled = state.view >= c.maxDate.slice(0, 7)
+    $('calPrev').onclick = () => moveMonth(-1)
+    $('calNext').onclick = () => moveMonth(1)
+    $('cal').querySelectorAll('.cal-day').forEach((b) => {
+      b.onclick = () => { setDate(b.dataset.date); renderCal(); renderPlan(); loadSlots() }
+    })
+  }
+  function moveMonth(n) {
+    const [y, m] = state.view.split('-').map(Number)
+    const d = new Date(y, m - 1 + n, 1)
+    state.view = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+    renderCal()
+  }
+
+  // ───── 時間の空き ─────
+  const availCache = {}
+  function loadSlots() {
+    state.time = ''; state.slots = []; state.closedMsg = ''
+    const date = $('date').value
+    if (!state.store) { $('slots').innerHTML = '<p class="note">' + t('needStore') + '</p>'; return update() }
+    if (!date) { $('slots').innerHTML = '<p class="note">' + t('needDate') + '</p>'; return update() }
+    if (isTakeout()) return renderPickup()
+    const key = state.store + ' ' + date
+    const hit = availCache[key]
+    if (!hit || Date.now() - hit.at > 30000) availCache[key] = { at: Date.now(), p: call('getAvailability', state.store, date) }
+    const p = availCache[key].p
+    p.catch(() => { delete availCache[key] })
+    $('slots').innerHTML = '<p class="note">' + t('checking') + '</p>'
+    p.then((res) => {
+      if (key !== state.store + ' ' + $('date').value) return
+      if (res.closed) { state.closedMsg = res.message; $('slots').innerHTML = '<p class="note">' + esc(tr(res.message)) + '</p>'; return update() }
+      state.slots = res.slots
+      renderSlots()
+    }).catch((e) => { $('slots').innerHTML = '<p class="error">' + esc(errMsg(e)) + '</p>' })
+    update()
+  }
+
+  function renderSlots() {
+    const people = Number($('people').value)
+    $('slots').innerHTML = ''
+    if (!state.slots.length) { $('slots').innerHTML = '<p class="note">' + t('noOnline') + '</p>'; return update() }
+    $('peopleErr').textContent = ''
+    if (state.time && !state.slots.some((s) => s.time === state.time && fits(s, people))) {
+      $('peopleErr').textContent = t('noSeat')(state.time, people)
+      state.time = ''
+    }
+    state.slots.forEach((s) => {
+      const b = document.createElement('button')
+      b.type = 'button'; b.className = 'chip'
+      const ok = fits(s, people)
+      b.disabled = !ok
+      const few = s.tables != null ? s.tables <= 1 : s.left <= 4
+      const label = s.past ? t('sPast') : s.left === 0 ? t('sFull') : !ok ? t('sNo') : few ? t('sFew') : t('sOk')
+      b.innerHTML = s.time + '<small class="' + (ok && few ? 'few' : '') + '">' + label + '</small>'
+      b.setAttribute('aria-pressed', String(state.time === s.time))
+      b.onclick = () => { state.time = s.time; renderSlots() }
+      $('slots').appendChild(b)
+    })
+    renderSeat()
+    update()
+  }
+
+
+  // ───── 入力のチェック ─────
+  function values() {
+    if (isTakeout()) return {
+      mode: 'takeout', store: state.store, date: $('date').value, time: state.time, items: orderItems().map((x) => ({ id: x.item.id, qty: x.qty })),
+      name: state.lang === 'ja' ? toKatakana($('name').value) : $('name').value.trim(), phone: phoneValue(),
+      note: $('note').value.trim(), agree: $('agree').checked, website: $('website').value, lang: state.lang, src: SOURCE,
+    }
+    return {
+      store: state.store, date: $('date').value, time: state.time, people: Number($('people').value),
+      adults: Number($('adults').value), kids: Number($('kids').value),
+      name: state.lang === 'ja' ? toKatakana($('name').value) : $('name').value.trim(), phone: phoneValue(), email: '',
+      note: $('note').value.trim(), agree: $('agree').checked, website: $('website').value, lang: state.lang, src: SOURCE,
+      plan: state.plan, course: state.plan === 'course' ? state.course : '', drink: state.plan === 'course' && state.drink,
+      tables: seatChoice() ? state.tables : 0,
+    }
+  }
+  // まだ足りない項目（[見出し, その場所]）。空なら確認画面へ進める
+  function missing() {
+    const v = values()
+    const out = []
+    if (!v.store) out.push([t('missStore'), $('storeCard')])
+    const tk = v.mode === 'takeout'
+    if (tk && !v.items.length) out.push([t('toItems'), $('toItems')])
+    if (!tk && !v.people) out.push([t('people'), $('adults')])
+    if (!v.date) out.push([t('date'), $('cal')])
+    if (!v.time) out.push([t(tk ? 'toTime' : 'time'), $('slots')])
+    if (tk && bulkLate()) out.push([t('toBulk')(storeTakeout().bulk.qty, storeTakeout().bulk.daysBefore), $('cal')])
+    if (tk) { /* 席・コースは聞かない */ } else if (seatChoice() && v.tables !== 1 && v.tables !== 2) out.push([t('seating'), $('seatBox')])
+    if (!tk && storeCourses().length && !(v.plan === 'seat' || (v.plan === 'course' && !!v.course))) out.push([t('kPlan'), document.querySelector('[data-plan]') ? document.querySelector('[data-plan]').parentNode : $('form')])
+    if (!$('name').value.trim()) out.push([t('name'), $('name')])
+    else if (!nameOk($('name').value)) out.push([t('badName'), $('name')])
+    if (!$('phone').value.trim()) out.push([t('phone'), $('phone')])
+    else if (phoneProblem()) out.push([phoneProblem(), $('abroad').checked && !$('dial').value ? $('dial') : $('phone')])
+    if (!v.agree) out.push([t('missAgree'), $('agree').parentNode])
+    return out
+  }
+  let showMissing = false
+  function renderMissing() {
+    document.querySelectorAll('.need').forEach((el) => el.classList.remove('need'))
+    const list = showMissing ? missing() : []
+    $('missing').hidden = !list.length
+    if (!list.length) { showMissing = false; return list }
+    $('missing').innerHTML = '<b>' + esc(t('missHead')) + '</b><ul>' + list.map(([label]) => '<li>' + esc(label) + '</li>').join('') + '</ul>'
+    list.forEach(([, el]) => el.classList.add('need'))
+    return list
+  }
+  // お席の時間の決まり（seatLimit のあるお店で、from より後の時間を選んだときだけ）。例：2時間制・ラストオーダー1時間30分後
+  function stayRule(time) { const s = state.store && storeConf(); const r = s && s.seatLimit; return r && time && time >= r.from ? r : null }
+  function update() {
+    const stay = isTakeout() ? null : stayRule(state.time)
+    $('stayNote').hidden = !stay
+    if (stay) $('stayNote').innerHTML = t('stayNote')(t('dur')(stay.minutes), t('dur')(stay.lastOrder))
+    $('walkIn').hidden = isTakeout() || !(state.store && storeConf() && storeConf().walkIn)
+    renderMissing()
+  }
+  ;['name', 'phone', 'note'].forEach((id) => $(id).addEventListener('input', update))
+  $('agree').addEventListener('change', update)
+  $('phone').addEventListener('blur', () => { $('phoneErr').textContent = phoneProblem() })
+  $('abroad').addEventListener('change', () => { abroadTouched = true; renderDial(); $('phoneErr').textContent = phoneProblem(); update() })
+  $('dial').addEventListener('change', () => { renderDial(); $('phoneErr').textContent = phoneProblem(); update() })
+  $('name').addEventListener('blur', () => {
+    if (state.lang === 'ja' && $('name').value) $('name').value = toKatakana($('name').value)
+    $('nameErr').textContent = $('name').value && !nameOk($('name').value) ? t('badName') : ''
+    update()
+  })
+
+  // ───── 確認 → 予約 ─────
+  function showSummary() {
+    const v = values()
+    if (v.mode === 'takeout') {
+      const total = orderTotal()
+      const rows = [[t('kStore'), storeLabel(v.store), true], [t('kPickup'), fmtDate(v.date) + t('sep') + v.time, true], [t('kOrder'), orderText(), true]].concat(total ? [[t('toTotal'), t('yen')(total) + '（' + t('toTax') + '）', true]] : [], [[t('kName'), t('sama')(v.name)], [t('kPhone'), v.phone]], v.note ? [[t('kNote'), v.note]] : [])
+      $('summary').innerHTML = rows.map(([k, val, big]) => '<div class="row"><dt>' + k + '</dt><dd' + (big ? ' class="big"' : '') + '>' + esc(val) + '</dd></div>').join('')
+      return
+    }
+    const rows = [[t('kStore'), storeLabel(v.store), true], [t('kWhen'), fmtDate(v.date) + t('sep') + v.time, true], [t('kPeople'), peopleText(v), true], [t('kName'), t('sama')(v.name)], [t('kPhone'), v.phone]]
+    if (v.plan) rows.splice(3, 0, [t('kPlan'), planText(v), true])
+    if (v.tables) rows.splice(3, 0, [t('kSeat'), t('seatLine')(v.tables), true])
+    // 人数で席の種類が決まるお店（柿源）：カウンター／2名席…を出す
+    const seatType = (storeConf().seatTypes || []).find((s) => v.people <= s.max)
+    if (seatType) rows.splice(3, 0, [t('kSeat'), seatType[state.lang] || seatType.ja, true])
+    const stay = stayRule(v.time)
+    if (stay) rows.push([t('kStay'), t('stayLine')(t('dur')(stay.minutes), t('dur')(stay.lastOrder))])
+    if (v.note) rows.push([t('kNote'), v.note])
+    $('summary').innerHTML = rows.map(([k, val, big]) => '<div class="row"><dt>' + k + '</dt><dd' + (big ? ' class="big"' : '') + '>' + esc(val) + '</dd></div>').join('')
+  }
+  function showDoneText() {
+    const v = values()
+    const sep = t('doneSep') || t('sep')
+    if (v.mode === 'takeout') { $('doneText').innerHTML = [storeLabel(v.store), fmtDate(v.date) + ' ' + v.time, orderText()].map((x) => '<span style="white-space:nowrap">' + esc(x) + '</span>').join(sep); return }
+    // 店名・日時・人数のそれぞれは途中で折り返さない
+    $('doneText').innerHTML = [storeLabel(v.store), fmtDate(v.date) + ' ' + v.time, peopleText(v)].concat(v.course ? [courseName(storeCourses().find((c) => c.id === v.course))] : []).map((x) => '<span style="white-space:nowrap">' + esc(x) + '</span>').join(sep)
+  }
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    // 足りない項目があれば、どこが足りないかを出して、最初の場所まで動かす
+    showMissing = true
+    const lack = renderMissing()
+    if (lack.length) { lack[0][1].scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
+    showSummary()
+    $('submitErr').textContent = ''
+    $('form').hidden = true; $('lead').hidden = true; $('confirm').hidden = false
+    window.scrollTo(0, 0)
+  })
+  $('back').addEventListener('click', () => { $('confirm').hidden = true; $('form').hidden = false; $('lead').hidden = false })
+  $('submit').addEventListener('click', () => {
+    const v = values()
+    $('submit').disabled = true; $('submit').textContent = t('sending')
+    call(v.mode === 'takeout' ? 'reserveTakeout' : 'reserve', v).then((res) => {
+      Object.keys(availCache).forEach((k) => delete availCache[k])
+      $('doneId').textContent = res.id
+      showDoneText()
+      $('confirm').hidden = true; $('done').hidden = false
+      $('submit').disabled = false; $('submit').textContent = submitLabel()
+      window.scrollTo(0, 0)
+    }).catch((e) => {
+      Object.keys(availCache).forEach((k) => delete availCache[k])
+      $('submitErr').textContent = errMsg(e)
+      $('submit').disabled = false; $('submit').textContent = submitLabel()
+      loadSlots()
+    })
+  })
+})()
+</script>
+</body>
+</html>

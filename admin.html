@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>予約管理</title>
+<style>
+  :root {
+    --paper: #f7f4ef; --card: #fffdfa; --ink: #1b2533; --sub: #6f685e; --faint: #b9b1a6; --line: #e3ddd3;
+    --accent: #9c3d26; --bg: #1f2b3a; --on-bg: #eef0f2; --on-bg-sub: #9aa7b6;
+    --new: #c2410c; --new-bg: #fff4e8; --ok: #2f6b4f; --warn: #b45309;
+    --sans: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; cursor: pointer; }
+  .top { background: var(--bg); color: var(--on-bg); padding: 12px 20px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 5; }
+  .top h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: .06em; }
+  .top .sub { color: var(--on-bg-sub); font-size: 13px; }
+  .top .grow { flex: 1; }
+  .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 10px 16px; min-height: 48px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .btn.ghost { background: transparent; color: var(--on-bg); border-color: rgba(238,240,242,.35); }
+  .btn.small { min-height: 40px; padding: 6px 12px; font-size: 15px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 80px; }
+
+  /* 新着 */
+  .news { background: var(--new-bg); border: 2px solid var(--new); border-radius: 14px; padding: 14px 16px; margin: 0 0 14px; }
+  .news[hidden] { display: none; }
+  .news h2 { margin: 0 0 8px; font-size: 20px; color: var(--new); }
+  .news-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #f1d6bd; }
+  .news-row:first-of-type { border-top: 0; }
+  .news-row .what { flex: 1; font-size: 18px; }
+  .news-row .what b { font-size: 20px; }
+  .news-row .meta { color: var(--sub); font-size: 14px; }
+
+  /* 日付 */
+  /* 表示の切りかえと前後のボタンは、下にスクロールしても上に残す（--toph は上の帯の高さ。下の script で測る） */
+  .daybar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: var(--toph, 60px); z-index: 4; background: var(--paper); margin: -16px -20px 12px; padding: 12px 20px 10px; box-shadow: 0 6px 8px -8px rgba(20,28,38,.35); }
+  .dateline { display: flex; align-items: center; gap: 10px; margin: 0; flex-wrap: wrap; }
+  .dateline .date { font-size: 26px; font-weight: 700; margin: 0 6px; }
+  .dateline .date small { font-size: 15px; color: var(--sub); font-weight: 400; margin-left: 6px; }
+  .daybar input[type=date] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); min-height: 48px; }
+  .views { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .views button { border: 0; background: transparent; padding: 0 16px; min-height: 40px; color: var(--ink); }
+  .views button + button { border-left: 1px solid var(--line); }
+  .views button[aria-pressed=true] { background: var(--ink); color: #fff; font-weight: 700; }
+  .closed { background: #f3e8e8; color: var(--accent); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-weight: 700; }
+
+  /* 時間ごとの枠 */
+  .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .slot { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .slot.noon { background: #fff8d6; border-color: #e8d98f; } .slot.eve { background: #e4f0fc; border-color: #b7d2ee; } /* 昼は薄い黄色・夜は薄い青 */
+  .slot .pill { background: rgba(255, 255, 255, .8); }
+  .slot .t { font-size: 24px; font-weight: 700; }
+  .slot .left { font-size: 18px; margin-top: 2px; }
+  .slot .left b { font-size: 30px; }
+  .slot .left .of { color: var(--sub); font-size: 18px; margin-left: 2px; }
+  .slot .left.full { color: var(--accent); }
+  .slot .left.few { color: var(--warn); }
+  .slot .sum { color: var(--sub); font-size: 14px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+  .dots i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #b9b0a2; background: #fff; }
+  .dots i.on { background: var(--ink); border-color: var(--ink); }
+  .dots i.over { background: var(--accent); border-color: var(--accent); }
+  .pills { display: grid; gap: 6px; margin-top: 10px; }
+  .pills:empty { display: none; }
+  .pill { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; background: #f3efe6; border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+  .pill b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill span { color: var(--sub); white-space: nowrap; font-size: 14px; }
+  .pill span i { font-style: normal; display: inline-block; } .pill span u { text-decoration: none; }
+  .pill.new { background: #fbe9e3; box-shadow: inset 0 0 0 2px var(--accent); }
+  .listbox { background: #efe9dd; border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 2px; }
+  .listhead { font-size: 15px; font-weight: 700; color: var(--sub); margin-bottom: 10px; letter-spacing: .05em; }
+  .rsv .detail .pt { color: var(--ink); font-size: 16px; }
+  .listbox .group h3 small { font-size: 14px; font-weight: 400; margin-left: 10px; color: var(--sub); }
+  .listbox .group h3 span { display: inline-block; background: var(--ink); color: #fff; border-radius: 8px; padding: 4px 12px; font-size: 16px; }
+
+  /* 予約の一覧 */
+  .group { margin-bottom: 18px; }
+  .group h3 { font-size: 18px; margin: 0 0 6px; color: var(--sub); font-weight: 700; }
+  .rsv { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: grid; grid-template-columns: auto 64px 1fr; gap: 4px 14px; align-items: center; }
+  .rsv.cancelled { opacity: .5; }
+  .rsv.cancelled .name { text-decoration: line-through; }
+  .rsv .time { font-size: 18px; font-weight: 700; }
+  .rsv .name { font-size: 19px; font-weight: 700; }
+  .rsv .time { grid-column: 2; grid-row: 1; } .rsv .name { grid-column: 3; grid-row: 1; }
+  .rsv .detail { grid-column: 3; grid-row: 2; color: var(--sub); font-size: 15px; }
+  .rsv .acts { grid-row: 1 / 3; grid-column: 1; display: flex; gap: 8px; }
+  .rsv .acts:empty { display: none; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 2px 8px; margin-left: 8px; vertical-align: 2px; }
+  .tag.net { background: #e7f1fb; color: #1d4f86; }
+  .tag.tel { background: #efeae2; color: var(--sub); }
+  .tag.new { background: var(--new); color: #fff; }
+  .tag.warn { background: #fdf1d8; color: var(--warn); }
+  .rsv a { color: inherit; }
+  .empty { color: var(--sub); padding: 8px 2px; }
+
+  /* 電話予約の入力 */
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); }
+  dialog::backdrop { background: rgba(20,28,38,.55); }
+  .form { padding: 20px; }
+  .form h2 { margin: 0 52px 12px 0; }
+  .fclose { position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #f1ede6; color: var(--ink); font-size: 28px; line-height: 1; cursor: pointer; }
+  .chip:disabled { opacity: .5; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 14px; color: var(--sub); margin-bottom: 4px; }
+  .field input, .field select { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-height: 48px; background: #fff; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 14px; min-height: 48px; min-width: 64px; }
+  .freeTime { margin-top: 8px; } .freeTime input { max-width: 200px; } .freeTime small { display: block; margin-top: 6px; color: var(--sub); font-size: 13px; }
+  .chip small.cl { display: block; font-size: 12px; color: var(--ok); font-weight: 700; }
+  .chip small.cl.few { color: var(--warn); } .chip small.cl.full { color: var(--accent); }
+  .chip[aria-pressed=true] small.cl { color: #fff; }
+  .tablesAuto { font-size: 18px; font-weight: 700; padding: 6px 2px; }
+  .chip[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .field label small { font-size: 12px; margin-left: 2px; }
+  .fhint { font-size: 14px; color: var(--sub); background: #f3efe6; border-radius: 10px; padding: 8px 12px; margin: 0 0 14px; }
+  .field input:disabled { background: #f1ede6; color: var(--sub); }
+  .datebtn { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-height: 48px; background: #fff; text-align: left; color: var(--ink); cursor: pointer; }
+  #cal { width: min(400px, 94vw); }
+  .calbox { padding: 16px; display: grid; gap: 12px; }
+  .calhead { display: flex; align-items: center; justify-content: space-between; font-size: 18px; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .calgrid .cw { font-size: 13px; color: var(--sub); font-weight: 700; padding: 4px 0; }
+  .calgrid button { font: inherit; font-size: 17px; border: 1px solid transparent; background: none; border-radius: 10px; min-height: 46px; cursor: pointer; color: var(--ink); }
+  .calgrid .sat { color: #1d4f86; } .calgrid .sun { color: var(--accent); }
+  .calgrid button.now { border-color: var(--line); font-weight: 700; }
+  .calgrid button.sel { background: var(--accent); color: #fff; font-weight: 700; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .err { color: var(--accent); min-height: 1.4em; font-size: 15px; }
+  .foot { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .foot .grow { flex: 1; }
+  .btn.danger { color: var(--accent); border-color: var(--accent); background: #fff; }
+
+  /* 集計（月ごと：電話とネットの割合・経路） */
+  .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+  .stcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+  .stcard h3 { margin: 0 0 12px; font-size: 15px; }
+  .stbig { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stbig div { flex: 1 1 110px; background: var(--paper); border-radius: 10px; padding: 10px 12px; }
+  .stbig small { display: block; color: var(--sub); font-size: 12px; }
+  .stbig b { font-size: 26px; line-height: 1.2; }
+  .stbig span { color: var(--sub); font-size: 12px; margin-left: 4px; }
+  .pie { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .pie .disc { width: 150px; height: 150px; border-radius: 50%; flex: none; position: relative; }
+  .pie .disc::after { content: attr(data-pct); position: absolute; inset: 30px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-weight: 700; font-size: 22px; white-space: pre; text-align: center; line-height: 1.2; }
+  .legend { display: grid; gap: 8px; font-size: 14px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .bars { display: grid; gap: 10px; }
+  .bars .lbl { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .bars .bar { height: 10px; background: var(--paper); border-radius: 5px; overflow: hidden; margin-top: 3px; }
+  .bars .bar i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+  .stnote { color: var(--sub); font-size: 12px; line-height: 1.7; margin: 10px 0 0; }
+
+  /* 週 */
+  .cols { display: grid; gap: 10px; align-items: start; }
+  .col { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-width: 0; }
+  .col.today { border: 2px solid var(--ink); }
+  .col.off { background: #f3e8e8; }
+  .colhead { display: block; width: 100%; border: 0; background: transparent; text-align: left; padding: 2px 2px 6px; font-size: 17px; font-weight: 700; color: var(--ink); }
+  .colhead.sat { color: #1d4f86; } .colhead.sun { color: var(--accent); }
+  .minislots { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .ms { font-size: 12px; border-radius: 6px; padding: 2px 6px; background: #e8f1ec; color: var(--ok); white-space: nowrap; }
+  .ms.few { background: #fdf1d8; color: var(--warn); } .ms.full { background: #f6e1dc; color: var(--accent); font-weight: 700; }
+  .mini { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-left: 4px solid var(--faint); background: #fff; border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; font-size: 14px; line-height: 1.35; color: var(--ink); }
+  .mini.net { border-left-color: #3b7bc4; } .mini.isnew { border-left-color: var(--new); background: var(--new-bg); }
+  .mini.cancelled { opacity: .5; text-decoration: line-through; }
+  .mini b { font-size: 15px; } .mini small { color: var(--sub); }
+  .colempty { color: var(--faint); font-size: 14px; padding: 4px 2px; }
+  /* 月 */
+  main:has(.month) { max-width: none; padding-left: 10px; padding-right: 10px; }
+  .month { --rowh: 118px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .mhead { text-align: center; font-size: 14px; color: var(--sub); font-weight: 700; }
+  .mhead.sat { color: #1d4f86; } .mhead.sun { color: var(--accent); }
+  .cell { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 3px 4px 4px; min-height: 64px; min-width: 0; font-size: 12px; line-height: 1.25; color: var(--ink); vertical-align: top; display: flex; flex-direction: column; gap: 2px; }
+  .cell.out { opacity: .4; } .cell.today { border: 2px solid var(--ink); } .cell.off { background: #f3e8e8; }
+  .cell .dn { font-size: 14px; font-weight: 700; } .cell .dn.sat { color: #1d4f86; } .cell .dn.sun { color: var(--accent); }
+  .cell .ms { font-size: 11px; padding: 1px 4px; }
+  .cell .ln { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; padding: 1px 4px; }
+  .cell .ln.snoon { background: #fff5c2; } .cell .ln.snoon b { color: #6b5200; }
+  .cell .ln.seve { background: #dcebfb; } .cell .ln.seve b { color: #1d4f86; }
+  .cell .ln.isnew { box-shadow: inset 3px 0 0 var(--new); font-weight: 700; }
+  .cell .tot { color: var(--sub); font-size: 11px; text-align: right; margin-top: auto; }
+  .cell .sc { display: none; }
+
+  /* ───── スマホ（幅が狭いとき） ───── */
+  @media (max-width: 700px) {
+    body { font-size: 16px; }
+    .top { padding: 10px 12px; gap: 8px; }
+    .top > div:first-child { min-width: 0; }
+    .top h1 { font-size: 16px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top .sub { display: none; }
+    .top .btn { min-height: 44px; padding: 6px 10px; font-size: 14px; white-space: nowrap; }
+    .hide-sm { display: none; }
+    main { padding: 12px 12px 60px; }
+    .news { padding: 10px 12px; }
+    .news h2 { font-size: 17px; }
+    .news-row { flex-wrap: wrap; gap: 8px; }
+    .news-row .what { flex: 1 0 100%; font-size: 15px; }
+    .news-row .what b { font-size: 16px; }
+    .news-row .btn { flex: 1; }
+    .daybar { gap: 6px 8px; margin: -12px -12px 10px; padding: 8px 12px 8px; }
+    .daybar > .btn { min-height: 40px; }
+    .views button { min-height: 34px; }
+    .dateline { flex: 1 0 100%; margin: 2px 0 0; }
+    .dateline .btn { min-height: 38px; padding: 4px 12px; font-size: 14px; }
+    .views { flex: 1 0 100%; }
+    .views button { flex: 1; padding: 0 6px; }
+    #prev, #today, #next { flex: 1; padding: 6px 6px; font-size: 15px; white-space: nowrap; }
+    .dateline .date { flex: 1; font-size: 20px; margin: 0; }
+    .daybar input[type=date] { flex: 1 0 100%; min-height: 44px; }
+    .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .slot { min-width: 0; }
+    .dots { gap: 4px; flex-wrap: nowrap; } .dots i { flex: 0 1 13px; width: auto; height: auto; aspect-ratio: 1; min-width: 0; border-width: 1.5px; }
+    .pill { flex-direction: column; align-items: stretch; gap: 0; border-radius: 10px; padding: 4px 8px; font-size: 13px; min-width: 0; }
+    .pill { padding: 4px 6px; } .pill span { font-size: 11px; white-space: normal; } .pill span u { display: none; } .pill span i:first-child { margin-right: 3px; }
+    .slot { padding: 10px 8px; } .slot .sum { font-size: 11px; }
+    .listbox { padding: 10px 8px 0; }
+    .slot { padding: 8px 10px; border-radius: 10px; }
+    .slot .t { font-size: 17px; }
+    .slot .left { font-size: 12px; white-space: nowrap; }
+    .slot .left b { font-size: 22px; }
+    .slot .left .of { font-size: 14px; margin-left: 1px; }
+    .slot .sum { font-size: 11px; }
+    .rsv { grid-template-columns: 50px 1fr; padding: 10px 12px; }
+    .rsv .time { font-size: 16px; }
+    .rsv .name { font-size: 17px; }
+    .rsv .time { grid-column: 1; } .rsv .name { grid-column: 2; }
+    .rsv .detail { grid-column: 1 / -1; grid-row: 2; font-size: 14px; }
+    .rsv .acts { grid-row: 3; grid-column: 1 / -1; justify-content: flex-start; }
+    /* 週：1日ずつ縦に並べる */
+    .cols { grid-template-columns: 1fr !important; gap: 8px; }
+    .colhead { font-size: 16px; }
+    .mini { font-size: 14px; }
+    /* 月：日付の下に、予約のある時間だけ「17時 2組」。押すとその日が開く */
+    main:has(.month) { padding-left: 4px; padding-right: 4px; }
+    .month { gap: 2px; --rowh: 64px; }
+    .mhead { font-size: 12px; }
+    .cell { min-height: 50px; padding: 3px 1px; border-radius: 6px; gap: 0; align-items: center; line-height: 1.3; }
+    .cell .dn { font-size: 14px; }
+    .cell .ms { font-size: 9.5px; padding: 0 2px; letter-spacing: -.04em; white-space: nowrap; }
+    .cell .ln, .cell .tot { display: none; }
+    .cell .sc { display: block; width: 100%; text-align: center; font-size: 10.5px; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
+    .cell .sc div { border-radius: 4px; margin-top: 2px; }
+    .cell .sc .snoon { background: #fff5c2; color: #6b5200; }
+    .cell .sc .seve { background: #dcebfb; color: #1d4f86; }
+    .row2 { grid-template-columns: 1fr; gap: 0; }
+    .row2.keep { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form { padding: 16px; }
+    .chip { min-width: 56px; padding: 8px 10px; }
+  }
+  .ms.cnt { background: #efeae2; color: var(--ink); }
+  .ms.cnt.zero { color: var(--faint); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  .gate { max-width: 480px; margin: 80px auto; background: var(--card); border-radius: 16px; padding: 24px; text-align: center; }
+  .upd { color: var(--sub); font-size: 13px; text-align: right; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1 id="storeName">予約管理</h1><div class="sub" id="subTitle">ネット予約・電話予約（お店のGoogleカレンダー）</div></div>
+  <div class="grow"></div>
+  <button class="btn ghost" id="soundBtn" type="button">🔔<span class="hide-sm"> 音を出す</span></button>
+  <button class="btn primary" id="addBtn" type="button">＋ 電話予約<span class="hide-sm">を入れる</span></button>
+</div>
+
+<main id="app">
+  <div class="daybar">
+    <div class="views" id="views" role="group" aria-label="表示">
+      <button type="button" data-view="day">日</button><button type="button" data-view="week">週</button><button type="button" data-view="month">月</button><button type="button" data-view="stats">集計</button>
+    </div>
+    <button class="btn" id="prev" type="button">◀ 前の日</button>
+    <button class="btn" id="today" type="button">今日</button>
+    <button class="btn" id="next" type="button">次の日 ▶</button>
+    <div class="dateline">
+      <span class="date" id="dateLabel"></span>
+      <button class="btn" type="button" id="datePick">日にちを選ぶ</button>
+    </div>
+  </div>
+  <section class="news" id="news" hidden>
+    <h2 id="newsTitle">🆕 新着のネット予約</h2>
+    <div id="newsList"></div>
+  </section>
+
+  <div class="closed" id="closed" hidden>この日はネット予約を受けていません（お休み、またはランチのみの日など）</div>
+  <div class="slots" id="slots"></div>
+  <div id="list"></div>
+  <div id="multi"></div>
+  <div class="upd" id="upd"></div>
+</main>
+
+<dialog id="dlg">
+  <form class="form" id="form" method="dialog">
+    <button type="button" class="fclose" id="fClose" aria-label="閉じる">×</button>
+    <h2 id="fTitle">電話予約を入れる</h2>
+    <p class="fhint" id="fHint" hidden>ネット予約は、人数・日にち・時間・席を編集できます。お名前や電話番号は、カレンダーで変更してください。</p>
+    <div class="field"><label for="fName">お名前</label><input id="fName" autocomplete="off" placeholder="例：ヤマダ"></div>
+    <div class="row2 keep" id="fParty">
+      <div class="field"><label for="fAdults">大人</label><select id="fAdults"></select></div>
+      <div class="field"><label for="fKids">お子さま<small id="fKidsAge"></small></label><select id="fKids"></select></div>
+    </div>
+    <input type="hidden" id="fPeople">
+    <div class="field"><label for="fDateBtn">日にち</label><button type="button" class="datebtn" id="fDateBtn"></button><input type="hidden" id="fDate"></div>
+    <div class="field" id="fTimesBox"><label>時間</label><div class="chips" id="fTimes"></div>
+      <div class="freeTime" id="fFreeBox" hidden><input type="time" id="fFree" aria-label="時間を入れる"><small id="fFreeHint"></small></div></div>
+    <div class="field" id="fTablesBox"><label>席（人数から決まります）</label><div class="chips" id="fTables"></div></div>
+    <div class="field"><label for="fPhone">電話番号</label><input id="fPhone" inputmode="tel" autocomplete="off" placeholder="例：090-1234-5678"></div>
+    <div class="field" id="fWishBox" hidden><label>席の希望</label><div class="chips"><button type="button" class="chip" id="fKoagari" aria-pressed="false">小上がり希望</button></div></div>
+    <div class="field"><label for="fNote">メモ（任意）</label><input id="fNote" autocomplete="off" placeholder="例：誕生日、アレルギーあり"></div>
+    <div class="err" id="fErr"></div>
+    <div class="foot">
+      <button class="btn danger" type="button" id="fDelete" hidden>この予約を取り消す</button>
+      <span class="grow"></span>
+      <button class="btn" type="button" id="fCancel">やめる</button>
+      <button class="btn primary" type="submit" id="fSave">カレンダーに入れる</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cal">
+  <div class="calbox">
+    <div class="calhead"><button class="btn" type="button" id="calPrev" aria-label="前の月">◀</button><b id="calTitle"></b><button class="btn" type="button" id="calNext" aria-label="次の月">▶</button></div>
+    <div class="calgrid" id="calGrid"></div>
+    <button class="btn" type="button" id="calClose">閉じる</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyj2LRjAUOHUMJBQ3aeFvBXoG6_9E3hayxzNowuUg3EHupkd2WNzEx3S8SuY-NaUeaTOw/exec'
+  const LABEL = { 帆立家: '青森 帆立家', 南大門: '焼肉 南大門 新町店', 柿源: 'うなぎの柿源' }
+  const SLOTS = { 帆立家: ['11:00', '12:00', '13:00', '17:00', '19:00', '21:00'], 南大門: ['11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '17:00', '19:00', '21:00'], 柿源: ['11:00', '12:00', '13:00', '17:00', '19:00'] }
+  // 時間ごとの色：夜（17・19・21時）は 0〜2、昼（11・12・13時）は 3〜5
+  const slotCls = (time) => (Number(String(time).slice(0, 2)) >= 15 ? 'eve' : 'noon') // 色は昼（薄い黄色）と夜（薄い青）の2つ
+  const TABLE_STORES = { 帆立家: true, 南大門: true }
+  const SNUG = { 帆立家: true } // 4名テーブルに5名（少し狭め）も入れられるお店
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+  // 合言葉：URLの #k=… で受け取って、この端末に覚えさせる。
+  // URLからは消さない。消すと「ホーム画面に追加」したアイコンに合言葉が入らず、開けなくなるため
+  // （ホーム画面のアイコンは、Safariとは別の入れ物で動くので、覚えた合言葉を引き継げない）。
+  const params = new URLSearchParams(location.search)
+  const store = params.get('store') || ({ 'reserve-nandaimon.github.io': '南大門', 'reserve-kakigen.github.io': '柿源' })[location.hostname] || '帆立家'
+  const hash = new URLSearchParams(location.hash.slice(1))
+  const keyName = 'reserveAdminKey'
+  if (hash.get('k')) localStorage.setItem(keyName, hash.get('k'))
+  const key = localStorage.getItem(keyName) || ''
+  $('storeName').textContent = (LABEL[store] || store) + '　予約管理'
+  document.title = (LABEL[store] || store) + ' 予約管理'
+
+  function call(fn, ...args) {
+    return fetch(API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: [key, store, ...args] }) })
+      .then((r) => r.json())
+      .catch(() => { throw new Error('通信できませんでした。少し待ってもう一度お試しください。') })
+      .then((res) => { if (!res.ok) throw new Error(res.error); return res.result })
+  }
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600) }
+
+  // 日付（日本時間）
+  const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const jstToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())
+  const addDays = (ds, n) => { const [y, m, d] = ds.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)) }
+  // 上の帯の高さを測って、その下に日・週・月の帯を固定する
+  const setTopH = () => document.documentElement.style.setProperty('--toph', document.querySelector('.top').offsetHeight + 'px')
+  setTopH(); addEventListener('resize', setTopH)
+  const WD = ['日', '月', '火', '水', '木', '金', '土']
+  const fmt = (ds) => { const [y, m, d] = ds.split('-').map(Number); return m + '月' + d + '日（' + WD[new Date(y, m - 1, d).getDay()] + '）' }
+  let date = jstToday()
+  let viewOnly = false
+
+  if (!key) {
+    $('app').innerHTML = '<div class="gate"><h2>この画面を開けません</h2><p>お店に配った予約管理のURLから開いてください。</p></div>'
+    $('addBtn').hidden = true; $('soundBtn').hidden = true
+    return
+  }
+
+  // ───── 音：タブレットは、一度画面をさわらないと音が出せない ─────
+  let audio = null
+  $('soundBtn').onclick = () => {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)()
+    audio.resume(); beep(); $('soundBtn').innerHTML = '🔔 音<span class="hide-sm">：</span>オン'
+    localStorage.setItem('reserveAdminSound', '1')
+  }
+  // 知らせの音：「ピン・ポン」を2回。お店で聞こえるよう、角のある音（矩形波）で大きめに鳴らす
+  function beep() {
+    if (!audio) return
+    const t0 = audio.currentTime
+    const comp = audio.createDynamicsCompressor(); comp.connect(audio.destination)
+    ;[[0, 880], [0.3, 1320], [0.8, 880], [1.1, 1320]].forEach(([dt, hz]) => {
+      ;['square', 'sine'].forEach((type) => {
+        const o = audio.createOscillator(); const g = audio.createGain()
+        o.type = type; o.frequency.value = hz
+        const peak = type === 'square' ? 0.35 : 0.9
+        g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(peak, t0 + dt + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.28)
+        o.connect(g).connect(comp); o.start(t0 + dt); o.stop(t0 + dt + 0.3)
+      })
+    })
+  }
+
+  // ───── 新着 ─────
+  let seen = null
+  function loadNews() {
+    return call('adminNew').then((list) => {
+      const ids = list.map((e) => e.id)
+      if (seen && ids.some((id) => seen.indexOf(id) < 0)) { beep(); toast('新しいネット予約が入りました') }
+      seen = ids
+      $('news').hidden = !list.length
+      $('newsTitle').textContent = '🆕 新着のネット予約　' + list.length + '件'
+      $('newsList').innerHTML = list.map((e) =>
+        '<div class="news-row"><div class="what"><b>' + fmt(e.date) + '　' + esc(e.time) + '</b>　' + esc(nameOf(e)) + '　' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') +
+        '<div class="meta">' + esc(e.title.replace(/^【ネット予約】/, '')) + (e.phone ? '　☎ ' + esc(e.phone) : '') + '　（受付 ' + esc(e.created) + '）</div></div>' +
+        '<button class="btn small" data-go="' + e.date + '">この日を見る</button>' +
+        '<button class="btn small primary" data-ack="' + esc(e.id) + '">確認した</button></div>').join('')
+      document.title = (list.length ? '(' + list.length + ') ' : '') + (LABEL[store] || store) + ' 予約管理'
+    })
+  }
+  $('newsList').onclick = (ev) => {
+    const go = ev.target.closest('[data-go]'); if (go) { date = go.dataset.go; setView('day'); return }
+    const b = ev.target.closest('[data-ack]'); if (!b) return
+    b.disabled = true
+    call('adminAck', b.dataset.ack).then(() => { toast('確認しました'); return Promise.all([loadNews(), load()]) }).catch((e) => { b.disabled = false; toast(e.message) })
+  }
+
+  // ───── その日 ─────
+  let day = null
+  // 予定の名前から、お客さまの名前だけを取り出す（例：「2人　ぼぼ様」→ ぼぼ様、「川村2名」→ 川村様）
+  function nameOf(e) {
+    const t = e.title.replace(/^(【(ネット予約|テイクアウト|キャンセル)】)+/, '')
+      .replace(/[0-9０-９]+\s*(名|人)(様)?/g, ' ').replace(/[0-9０-９]+\s*(テーブル|卓|席)/g, ' ').replace(/\+?\d[\d-]{8,}\d/g, ' ').replace(/大人|子ども|子供/g, ' ')
+    const m = t.match(/^[\s　]*(.+?)\s*(さま|様)/)
+    const name = m ? m[1] : (t.trim().split(/[\s　（(、,]/)[0] || e.title)
+    return name.trim() + '様'
+  }
+  // ───── 表示の切り替え（日・週・月） ─────
+  const VIEWS = { day: '日', week: '週', month: '月', stats: '月' }
+  let view = 'day' // 開いたときは、いつも「日」から始める（前に見ていた表示は覚えない）
+  let days = {} // 読んだ日の中身（日にち → その日）
+  const dow = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).getDay() }
+  const md = (ds) => { const [, m, d] = ds.split('-').map(Number); return m + '/' + d + '（' + WD[dow(ds)] + '）' }
+  const mon = (ds) => (dow(ds) + 6) % 7 // 月曜を0として数えた曜日（週は月曜始まり）
+  const wdClass = (ds) => (dow(ds) === 6 ? ' sat' : dow(ds) === 0 ? ' sun' : '')
+  function range() {
+    if (view === 'week') return [addDays(date, -mon(date)), 7]
+    if (view === 'month') {
+      const first = date.slice(0, 8) + '01'
+      const start = addDays(first, -mon(first))
+      const [y, m] = date.split('-').map(Number)
+      const last = ymd(new Date(y, m, 0))
+      const n = Math.ceil((Math.round((new Date(last) - new Date(start)) / 864e5) + 1) / 7) * 7
+      return [start, n]
+    }
+    return [date, 1]
+  }
+  function setView(v) {
+    view = v
+    document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)))
+    const unit = VIEWS[v]
+    $('prev').textContent = '◀ 前の' + unit; $('next').textContent = '次の' + unit + ' ▶'
+    return load()
+  }
+  $('views').onclick = (ev) => { const b = ev.target.closest('[data-view]'); if (b) setView(b.dataset.view) }
+  function step(n) {
+    if (view === 'month' || view === 'stats') { const [y, m] = date.split('-').map(Number); date = ymd(new Date(y, m - 1 + n, 1)) }
+    else date = addDays(date, n * (view === 'week' ? 7 : 1))
+    load()
+  }
+  // ───── 集計（月ごと） ─────
+  function loadStats() {
+    const ym = date.slice(0, 7)
+    $('dateLabel').textContent = ym.slice(0, 4) + '年' + Number(ym.slice(5)) + '月の集計'
+    $('slots').hidden = true; $('list').hidden = true; $('closed').hidden = true; $('multi').hidden = false
+    return call('adminStats', ym).then((st) => {
+      if (view !== 'stats' || date.slice(0, 7) !== ym) return
+      const all = st.net.groups + st.phone.groups
+      const pct = (n, d) => (d ? Math.round(n / d * 100) : 0)
+      const netPct = pct(st.net.groups, all)
+      const big = (label, v, extra) => '<div><small>' + label + '</small><b>' + v.groups + '</b><span>組</span><span>' + v.people + '名' + (extra || '') + '</span></div>'
+      const src = st.sources.map((x) => '<div><div class="lbl"><span>' + esc(x.name) + '</span><b>' + x.groups + '組（' + pct(x.groups, st.net.groups) + '%）</b></div><div class="bar"><i style="width:' + pct(x.groups, st.net.groups) + '%"></i></div></div>').join('')
+      $('multi').innerHTML = '<div class="stats">' +
+        '<div class="stcard"><h3>予約の数（この月に来店する予約）</h3><div class="stbig">' + big('ぜんぶ', { groups: all, people: st.net.people + st.phone.people }) + big('ネット予約', st.net) + big('電話など', st.phone) + '</div>' +
+        '<p class="stnote">キャンセル：ネット ' + st.cancelled.net + '件・電話など ' + st.cancelled.phone + '件（上の数には入れていません）' + (st.takeout ? '<br>テイクアウトの注文：' + st.takeout + '件（上の数には入れていません）' : '') + '</p></div>' +
+        '<div class="stcard"><h3>ネット予約と電話の割合</h3>' + (all ? '<div class="pie"><div class="disc" data-pct="ネット\n' + netPct + '%" style="background:conic-gradient(var(--accent) 0 ' + netPct + '%, #cfc7ba ' + netPct + '% 100%)"></div>' +
+          '<div class="legend"><div><i style="background:var(--accent)"></i>ネット予約　<b>' + st.net.groups + '組（' + netPct + '%）</b></div><div><i style="background:#cfc7ba"></i>電話など　<b>' + st.phone.groups + '組（' + (100 - netPct) + '%）</b></div></div></div>' : '<p class="stnote">この月の予約はまだありません。</p>') +
+        '<p class="stnote">「電話など」は、お店がこの画面やカレンダーから入れた予約です。</p></div>' +
+        '<div class="stcard"><h3>ネット予約の経路（どこから来たか）</h3>' + (src ? '<div class="bars">' + src + '</div>' : '<p class="stnote">この月のネット予約はまだありません。</p>') +
+        '<p class="stnote">「記録なし」は、経路の記録を始める前（12/21 より前）に入った予約です。<br>「（自動判定）」は、リンクに目印がなく、アプリの種類などから当てたものです。「不明」は、どこから来たか分からなかったものです。</p></div>' +
+        '</div>'
+      $('upd').textContent = '更新 ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+    }).catch((e) => toast(e.message))
+  }
+  function load() {
+    if (view === 'stats') return loadStats()
+    const [from, n] = range()
+    const want = view + from + n
+    const today = jstToday()
+    if (view === 'day') $('dateLabel').innerHTML = fmt(date) + (date === today ? '<small>今日</small>' : '')
+    else if (view === 'month') $('dateLabel').textContent = date.slice(0, 4) + '年' + Number(date.slice(5, 7)) + '月'
+    else $('dateLabel').textContent = md(from) + ' 〜 ' + md(addDays(from, n - 1))
+    return call('adminRange', from, n).then((list) => {
+      const [f2, n2] = range(); if (want !== view + f2 + n2) return
+      days = {}; list.forEach((d) => { days[d.date] = d })
+      const isDay = view === 'day'
+      $('slots').hidden = !isDay; $('list').hidden = !isDay; $('multi').hidden = isDay
+      if (isDay) { day = list[0]; renderDay() } else { $('closed').hidden = true; view === 'month' ? renderMonth(list) : renderCols(list) }
+      $('upd').textContent = '更新 ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+    }).catch((e) => toast(e.message))
+  }
+  function miniSlots(d) {
+    if (d.closed) return '<span class="ms full">' + esc(d.note || 'ネット受付なし') + '</span>'
+    if (viewOnly) return d.slots.map((s) => '<span class="ms cnt' + (s.groups ? '' : ' zero') + '">' + s.time.replace(/:00$/, '時') + ' ' + s.groups + '組</span>').join('')
+    return d.slots.filter((s) => s.limit != null && (s.limit > 0 || s.groups)).map((s) => {
+      const cls = s.left === 0 ? ' full' : s.left <= 1 ? ' few' : ''
+      return '<span class="ms' + cls + '">' + s.time.replace(/:00$/, '時') + ' ' + (s.left === 0 ? '満席' : '残' + s.left) + '</span>'
+    }).join('')
+  }
+  function renderCols(list) {
+    const today = jstToday()
+    $('multi').innerHTML = '<div class="cols" style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))">' + list.map((d) => {
+      const evs = d.events.map((e) => '<button type="button" class="mini' + (e.net ? ' net' : '') + (e.net && !e.ack && !e.cancelled ? ' isnew' : '') + (e.cancelled ? ' cancelled' : '') + '" data-day="' + d.date + '">' +
+        '<b>' + esc(e.time) + '</b> ' + esc(nameOf(e)) + '<br><small>' + (e.takeout ? 'テイクアウト ' + esc(orderOf(e)) : (e.people ? e.people + '名' : '人数?') + (e.tables ? '・' + e.tables + '席' : '') + '・' + (e.net ? 'ネット' : '電話など')) + (e.net && !e.ack && !e.cancelled ? '・新着' : '') + '</small></button>').join('')
+      return '<div class="col' + (d.date === today ? ' today' : '') + (d.closed ? ' off' : '') + '"><button type="button" class="colhead' + wdClass(d.date) + '" data-day="' + d.date + '">' + md(d.date) + (d.date === today ? ' 今日' : '') + '</button>' +
+        '<div class="minislots">' + miniSlots(d) + '</div>' + (evs || '<div class="colempty">予約なし</div>') + '</div>'
+    }).join('') + '</div>'
+  }
+  function renderMonth(list) {
+    const today = jstToday(); const ym = date.slice(0, 7)
+    const head = [1, 2, 3, 4, 5, 6, 0].map((i) => '<div class="mhead' + (i === 6 ? ' sat' : i === 0 ? ' sun' : '') + '">' + WD[i] + '</div>').join('')
+    // 週の行はどれも同じ高さ（一番予約の多い週に合わせる。最低でも決まった高さ）
+    $('multi').innerHTML = '<div class="month" style="grid-template-rows:auto repeat(' + (list.length / 7) + ',minmax(var(--rowh),1fr))">' + head + list.map((d) => {
+      const live = d.events.filter((e) => !e.cancelled)
+      // その日の予約を全部、昼は薄い黄色・夜は薄い青で並べる
+      const lines = live.map((e) => '<div class="ln s' + slotCls(e.slot) + (e.net && !e.ack ? ' isnew' : '') + '"><b>' + esc(e.time.replace(/:00$/, '時')) + '</b> ' + esc(nameOf(e).replace(/様$/, '')) + ' <b>' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') + '</b></div>').join('')
+      const ppl = live.reduce((n, e) => n + (e.people || 2), 0)
+      return '<button type="button" class="cell' + (d.date.slice(0, 7) !== ym ? ' out' : '') + (d.date === today ? ' today' : '') + (d.closed ? ' off' : '') + '" data-day="' + d.date + '">' +
+        '<span class="dn' + wdClass(d.date) + '">' + Number(d.date.slice(8)) + '</span>' +
+        (d.closed ? '<span class="minislots" style="margin:0"><span class="ms full">' + esc(d.note || '受付なし') + '</span></span>' : '') + lines +
+        '<div class="sc">' + d.slots.map((s) => s.groups ? '<div class="s' + slotCls(s.time) + '">' + s.time.replace(/:00$/, '時') + ' ' + s.groups + '組</div>' : '').join('') + '</div>' +
+        (live.length ? '<div class="tot">' + live.length + '組<span class="p">・' + ppl + '名</span></div>' : '') +
+        '</button>'
+    }).join('') + '</div>'
+  }
+  $('multi').onclick = (ev) => { const b = ev.target.closest('[data-day]'); if (b) { date = b.dataset.day; setView('day') } }
+  function renderDay() {
+    const d = day
+    $('closed').hidden = !d.closed
+    $('closed').textContent = d.note ? 'この日は' + d.note + 'の営業です（ネット予約は受けていません）' : 'この日はネット予約を受けていません'
+    // 受け付けない時間も、予約が入っていてもいなくても「受付なし」として必ず出す（電話で入れることがあるので、時間があることを見せる）
+    $('slots').innerHTML = d.slots.map((s) => {
+      if (viewOnly) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left"><b>' + s.groups + '</b> 組</div><div class="sum">' + s.people + '名</div></div>'
+      if (s.limit === 0) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">受付なし</div><div class="sum">' + s.groups + '組</div></div>'
+      if (s.limit == null) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">上限なし</div><div class="sum">' + s.groups + '組</div></div>'
+      const used = s.limit - s.left
+      const cls = s.left === 0 ? 'full' : s.left <= 1 ? 'few' : ''
+      return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div>' +
+        '<div class="left ' + cls + '">' + (s.left === 0 ? '<b>満席</b>' : '残り <b>' + s.left + '</b>') + '<span class="of">/' + s.limit + (TABLE_STORES[store] ? '席' : '件') + '</span></div>' +
+        dotsHtml(s.limit, used) +
+        '<div class="sum">' + s.groups + '組</div>' + pillsHtml(d, s) + '</div>'
+    }).join('')
+    const groups = {}
+    d.events.forEach((e) => { (groups[e.slot] = groups[e.slot] || []).push(e) })
+    const keys = Object.keys(groups).sort()
+    $('list').innerHTML = keys.length ? '<div class="listbox"><div class="listhead">予約の一覧</div>' + keys.map((k) => '<div class="group"><h3><span>' + k + (k === TAKEOUT ? '' : (SLOTS[store] || []).indexOf(k) >= 0 ? ' の枠' : '（枠の外）') + '</span>' + groupSum(groups[k]) + '</h3>' + groups[k].map(rsvHtml).join('') + '</div>').join('') + '</div>' : '<div class="empty">この日の予約はまだありません。</div>'
+  }
+  // 枠の見出しの横に出す合計（○組・○名・○テーブル）
+  function groupSum(list) {
+    const live = list.filter((e) => !e.cancelled)
+    const t = live.reduce((n, e) => n + tablesOf(e), 0)
+    if (list[0] && list[0].takeout) return '<small>' + live.length + '件</small>'
+    return '<small>' + live.length + '組' + (t ? '・' + t + '席' : '') + '</small>'
+  }
+  // 枠の数だけ丸を並べる。埋まった分は塗りつぶす（枠をこえた分は、色ちがいの丸を足す）
+  function dotsHtml(limit, used) {
+    let h = ''
+    for (let i = 0; i < Math.max(limit, used); i++) h += '<i class="' + (i >= limit ? 'over' : i < used ? 'on' : '') + '"></i>'
+    return '<div class="dots" aria-label="' + limit + '枠のうち' + used + '枠が埋まっています">' + h + '</div>'
+  }
+  // その枠に入っている予約を「○○様 3名 1テーブル」の形で並べる
+  function pillsHtml(d, s) {
+    const unit = TABLE_STORES[store] ? '席' : ''
+    return '<div class="pills">' + d.events.filter((e) => e.slot === s.time && !e.cancelled).map((e) => {
+      const n = e.tables || (unit && d.tableSize ? Math.ceil((e.people || 2) / d.tableSize) : 0)
+      return '<div class="pill' + (e.net && !e.ack ? ' new' : '') + '"><b>' + esc(nameOf(e)) + '</b><span><i>' + (e.people ? e.people + '名' : '人数?') + (n && unit ? '<u>・</u></i><i>' + n + unit : '') + '</i></span></div>'
+    }).join('') + '</div>'
+  }
+  // テイクアウトの注文：一覧では枠とは別に「テイクアウト」としてまとめる。注文の中身は、予定の名前の「さま」のあと（例：並×2・上×1）
+  const TAKEOUT = 'テイクアウト'
+  function orderOf(e) { return e.title.replace(/^(【(テイクアウト|キャンセル)】)+/, '').replace(/^.*?(さま|様)\s*/, '').trim() }
+  // その予約が使うテーブルの数（予定に書いてあればその数、なければ人数から出す。テーブルで数えないお店は 0）
+  function tablesOf(e) {
+    const size = (days[e.date] || {}).tableSize
+    return e.tables || (TABLE_STORES[store] && size ? Math.ceil((e.people || 2) / size) : 0)
+  }
+  // 予定の名前から、お名前・人数・テーブル数・電話番号をのぞいた残り（メモ、コース、言語など）。上に出しているものと重ならないようにする
+  function extraOf(e) {
+    const name = nameOf(e).replace(/様$/, '')
+    let t = e.title.replace(/^(【(ネット予約|テイクアウト|キャンセル)】)+/, '')
+    if (name && t.indexOf(name) === 0) t = t.slice(name.length).replace(/^\s*(さま|様)/, '')
+    return t.replace(/[0-9０-９]+\s*(名|人)(様)?/, ' ').replace(/[（(]子\s*[0-9０-９]+[）)]/, ' ').replace(/[0-9０-９]+\s*(テーブル|卓|席)/, ' ').replace(/\+?\d[\d-]{8,}\d/g, ' ').replace(/[\s　]+/g, ' ').trim()
+  }
+  function rsvHtml(e) {
+    const tags = (e.takeout ? '<span class="tag net">テイクアウト</span>' : e.net ? '<span class="tag net">ネット</span>' : '<span class="tag tel">電話など</span>') +
+      (e.net && !e.ack && !e.cancelled ? '<span class="tag new">新着</span>' : '') +
+      (!e.people && !e.cancelled && !e.takeout ? '<span class="tag warn">人数が読めません（2名で数えています）</span>' : '')
+    const detail = e.takeout ? ['<b class="pt">' + esc(orderOf(e)) + '</b>', e.phone ? '☎ <a href="tel:' + esc(e.phone.replace(/[^\d+]/g, '')) + '">' + esc(e.phone) + '</a>' : ''].filter(Boolean).join('　') : [
+      '<b class="pt">' + [e.people ? e.people + '名' + (e.kids ? '（子' + e.kids + '）' : '') : '人数?', tablesOf(e) ? tablesOf(e) + '席' : ''].filter(Boolean).join('・') + '</b>',
+      e.phone ? '☎ <a href="tel:' + esc(e.phone.replace(/[^\d+]/g, '')) + '">' + esc(e.phone) + '</a>' : '',
+      esc(extraOf(e)),
+    ].filter(Boolean).join('　')
+    return '<div class="rsv' + (e.cancelled ? ' cancelled' : '') + '"><div class="time">' + esc(e.time) + '</div>' +
+      '<div class="name">' + esc(nameOf(e)) + tags + (e.cancelled ? '<span class="tag tel">キャンセル</span>' : '') + '</div>' +
+      '<div class="acts">' + (e.cancelled || viewOnly ? '' : '<button class="btn small" data-edit="' + esc(e.id) + '">編集</button>') + '</div>' +
+      '<div class="detail">' + detail + '</div></div>'
+  }
+  $('list').onclick = (ev) => {
+    const ed = ev.target.closest('[data-edit]')
+    if (ed) { const e = ((days[date] || {}).events || []).find((x) => x.id === ed.dataset.edit); if (e) openEdit(e); return }
+  }
+  $('prev').onclick = () => step(-1)
+  $('next').onclick = () => step(1)
+  $('today').onclick = () => { date = jstToday(); load() }
+  $('datePick').onclick = () => openCal(date, (d) => { date = d; load() })
+  // 日にちを選ぶ小さなカレンダー（月曜始まり）。日にちを押すと、すぐ閉じる
+  let calYm = '', calSel = '', calCb = null
+  function openCal(sel, cb) { calSel = sel || jstToday(); calYm = calSel.slice(0, 7); calCb = cb; renderCal(); $('cal').showModal() }
+  function renderCal() {
+    const [y, m] = calYm.split('-').map(Number); const first = calYm + '-01'; const today = jstToday()
+    const last = new Date(y, m, 0).getDate()
+    $('calTitle').textContent = y + '年' + m + '月'
+    let h = [1, 2, 3, 4, 5, 6, 0].map((i) => '<span class="cw' + (i === 6 ? ' sat' : i === 0 ? ' sun' : '') + '">' + WD[i] + '</span>').join('')
+    for (let i = 0; i < mon(first); i++) h += '<span></span>'
+    for (let d = 1; d <= last; d++) {
+      const ds = calYm + '-' + String(d).padStart(2, '0')
+      h += '<button type="button" data-d="' + ds + '" class="' + (ds === calSel ? 'sel' : '') + (ds === today ? ' now' : '') + wdClass(ds) + '">' + d + '</button>'
+    }
+    $('calGrid').innerHTML = h
+  }
+  const calMove = (n) => { const [y, m] = calYm.split('-').map(Number); calYm = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); renderCal() }
+  $('calPrev').onclick = () => calMove(-1); $('calNext').onclick = () => calMove(1)
+  $('calClose').onclick = () => $('cal').close()
+  $('cal').onclick = (ev) => { if (ev.target === $('cal')) $('cal').close() }
+  $('calGrid').onclick = (ev) => { const b = ev.target.closest('[data-d]'); if (b) { $('cal').close(); if (calCb) calCb(b.dataset.d) } }
+
+  // ───── 電話予約の入力 ─────
+  // free＝「時間指定」を押して、枠にない時間を自分で入れているとき（常連さん・特別枠など）
+  const f = { time: '', tables: 0, day: null, free: false }
+  // 小上がり希望：ボタンで入れる（メモの頭に「小上がり希望」と書いて残す。編集で開くと、ボタンに戻る）
+  const KOAGARI = '小上がり希望'
+  $('fWishBox').hidden = store !== '帆立家'
+  const setKoagari = (on) => $('fKoagari').setAttribute('aria-pressed', String(!!on))
+  const hasKoagari = () => !$('fWishBox').hidden && $('fKoagari').getAttribute('aria-pressed') === 'true'
+  $('fKoagari').onclick = () => setKoagari(!hasKoagari())
+  // メモを、ボタンの分と、手で書いた分に分ける
+  const splitNote = (note) => { const on = !$('fWishBox').hidden && String(note || '').indexOf(KOAGARI) >= 0; return { on: on, text: on ? String(note).split(KOAGARI).join('').replace(/^[、,\s　]+|[、,\s　]+$/g, '').replace(/[、,]{2,}/g, '、') : String(note || '') } }
+  const fullNote = () => { const t = $('fNote').value.trim(); return hasKoagari() ? KOAGARI + (t ? '、' + t : '') : t }
+  // 人数は「大人」と「お子さま」に分けて入れる（合計は fPeople に入れて、席の計算に使う）
+  const KIDS_AGE = { 帆立家: '未就学児', 南大門: '小学3年生以下', 柿源: '小学生以下' }
+  $('fKidsAge').textContent = '（' + (KIDS_AGE[store] || '小学生以下') + '）'
+  $('fAdults').insertAdjacentHTML('beforeend', '<option value="">選んでください</option>')
+  for (let n = 1; n <= 30; n++) $('fAdults').insertAdjacentHTML('beforeend', '<option value="' + n + '">' + n + '名</option>')
+  for (let n = 0; n <= 10; n++) $('fKids').insertAdjacentHTML('beforeend', '<option value="' + n + '">' + n + '名</option>')
+  const setParty = (people, kids) => { kids = Math.min(Number(kids) || 0, 10); $('fKids').value = String(kids); $('fAdults').value = people ? String(Math.max(1, people - kids)) : ''; syncPeople() }
+  function syncPeople() { const a = Number($('fAdults').value); $('fPeople').value = a ? String(a + Number($('fKids').value)) : '' }
+  $('fAdults').onchange = $('fKids').onchange = () => { syncPeople(); f.tables = 0; renderForm() }
+  function chips(box, values, current, label) {
+    $(box).innerHTML = values.map((v) => '<button type="button" class="chip" data-v="' + v + '" aria-pressed="' + (String(v) === String(current)) + '">' + label(v) + '</button>').join('')
+  }
+  function tableOptions() {
+    const people = Number($('fPeople').value) || 1
+    const size = (f.day && f.day.tableSize) || 4
+    // 少し狭めで入れられるお店は、1名はみ出すとき（5・9・13名…）だけ少ない方も選べる
+    const n = Math.ceil(people / size)
+    return SNUG[store] && people > size && people % size === 1 ? [n - 1, n] : [n]
+  }
+  function renderForm() {
+    // 人数を選ぶまでは、テーブルは出さない（人数で決まる）。時間は先に選べる（人数を選ぶと、入るかどうかも出る）
+    const chosen = !!$('fPeople').value
+    $('fDateBtn').textContent = $('fDate').value ? fmt($('fDate').value) : '日にちを選ぶ'
+    $('fTablesBox').hidden = !chosen || !TABLE_STORES[store] || !!(f.edit && f.edit.takeout)
+    // テーブルの数は人数で決まる（4名テーブルなら 1〜4名=1、5〜8名=2…）。少し狭めで入れられるお店の5名だけ、1か2を選ぶ
+    let need = 1
+    if (chosen && TABLE_STORES[store]) {
+      const opts = tableOptions()
+      if (opts.indexOf(f.tables) < 0) f.tables = opts[opts.length - 1]
+      if (opts.length > 1) chips('fTables', opts, f.tables, (v) => v + '席' + (v < opts[opts.length - 1] ? '（少し狭め）' : ''))
+      else $('fTables').innerHTML = '<div class="tablesAuto">' + opts[0] + '席</div>'
+      need = f.tables
+    }
+    // 時間のボタンに、その日の残りと、この人数が入るかを出す
+    const unit = TABLE_STORES[store] ? '席' : '件'
+    // 枠の外の時間に入っている予約を編集するときは、その時間もボタンに出す（押しかえない限り、時間は動かない）
+    // テイクアウトの注文は、席の枠とは関係がないので、時間は自分で入れる欄だけ出す
+    const tk = !!(f.edit && f.edit.takeout)
+    const times = tk ? [] : (SLOTS[store] || []).slice()
+    const mine = !tk && f.edit && times.indexOf(f.edit.time) < 0 ? f.edit.time : ''
+    if (mine) { times.push(mine); times.sort() }
+    times.push('free')
+    chips('fTimes', times, f.free ? 'free' : f.time, (v) => {
+      if (v === 'free') return '時間指定<small class="cl">' + (f.free && f.time ? f.time : '自分で入れる') + '</small>'
+      if (v === mine) return v + '<small class="cl">今の時間（' + (slotFor(v) ? slotFor(v) + 'の枠' : '枠の外') + '）</small>'
+      const sl = f.day && f.day.slots.find((x) => x.time === v)
+      if (!f.day) return v + '<small class="cl">読み込み中…</small>'
+      if (f.day.closed) return v + '<small class="cl full">' + esc(f.day.note || 'ネット受付なしの日') + '</small>'
+      if (!sl || sl.limit == null) return v
+      if (sl.limit === 0) return v + '<small class="cl full">受付なし</small>'
+      if (sl.left === 0) return v + '<small class="cl full">満席</small>'
+      if (sl.left < need) return v + '<small class="cl full">残り' + sl.left + unit + '・足りません</small>'
+      return v + '<small class="cl' + (sl.left - need <= 0 ? ' few' : '') + '">残り' + sl.left + unit + '</small>'
+    })
+    // 時間指定：入れた時間が、どの枠から引かれるかを下に出す
+    $('fFreeBox').hidden = !f.free
+    if (f.free) {
+      if ($('fFree').value !== f.time) $('fFree').value = f.time
+      const s = f.time && slotFor(f.time)
+      $('fFreeHint').textContent = tk ? '受け取りの時間' : !f.time ? '時間を入れてください（例：18:00）' : s ? s + ' の枠から引きます' : 'どの枠からも引きません（枠の外の予約）'
+    }
+  }
+  // その時間が数えられる枠（枠の時間から、その枠にいる時間のあいだ。Code.gs の slotOf_ と同じ決まり）。なければ ''
+  const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+  function slotFor(time) {
+    let hit = ''
+    ;(SLOTS[store] || []).forEach((sTime) => {
+      const sl = f.day && f.day.slots && f.day.slots.find((x) => x.time === sTime)
+      // その日の情報がまだ届いていないときは、昼の枠は60分、夜の枠は120分として見る
+      const stay = (sl && sl.stay) || (toMin(sTime) < 15 * 60 ? 60 : 120)
+      // from＝その枠に数えはじめる時間（18:00 からは 19:00 の枠、など）。後ろの枠が勝つ
+      if (toMin(time) >= toMin((sl && sl.from) || sTime) && toMin(time) < toMin(sTime) + stay) hit = sTime
+    })
+    return hit
+  }
+  $('fTimes').onclick = (ev) => {
+    const b = ev.target.closest('[data-v]'); if (!b) return
+    $('fErr').textContent = ''
+    if (b.dataset.v === 'free') { if (!f.free) { f.free = true; f.time = '' } renderForm(); $('fFree').focus(); return }
+    f.free = false; f.time = b.dataset.v; renderForm()
+  }
+  $('fFree').oninput = $('fFree').onchange = () => { const v = $('fFree').value; f.time = /^\d{2}:\d{2}/.test(v) ? v.slice(0, 5) : ''; $('fErr').textContent = ''; renderForm() }
+  $('fTables').onclick = (ev) => { const b = ev.target.closest('[data-v]'); if (b) { f.tables = Number(b.dataset.v); renderForm() } }
+  function loadFormDay() {
+    const want = $('fDate').value
+    f.day = days[want] || null; renderForm()
+    if (!want) return
+    call('adminRange', want, 1).then((list) => { if ($('fDate').value === want) { f.day = list[0]; renderForm() } }).catch((e) => { $('fErr').textContent = e.message })
+  }
+  $('fDateBtn').onclick = () => openCal($('fDate').value, (d) => { $('fDate').value = d; loadFormDay() })
+  function formMode(e) {
+    f.edit = e || null
+    $('fTitle').textContent = e ? '予約を編集する' : '電話予約を入れる'
+    $('fSave').textContent = e ? 'この内容で保存する' : 'カレンダーに入れる'
+    const lock = !!e && !e.src
+    const tk = !!e && !!e.takeout
+    $('fHint').hidden = !lock
+    $('fHint').textContent = tk ? 'テイクアウトの注文は、受け取りの日にちと時間を編集できます。注文の中身は、カレンダーで変更してください。' : 'ネット予約は、人数・日にち・時間・席を編集できます。お名前や電話番号は、カレンダーで変更してください。'
+    $('fParty').hidden = tk; $('fDelete').textContent = tk ? 'この注文を取り消す' : 'この予約を取り消す'
+    $('fDelete').hidden = !e
+    ;['fName', 'fPhone', 'fNote', 'fKoagari'].forEach((id) => { $(id).disabled = lock })
+  }
+  function openEdit(e) {
+    formMode(e)
+    f.time = e.time; f.tables = e.tables || 0; f.free = !!e.takeout
+    $('fDate').value = e.date; setParty(e.people, e.kids); $('fName').value = nameOf(e).replace(/様$/, ''); $('fPhone').value = e.phone || ''; const n = splitNote(e.note); $('fNote').value = n.text; setKoagari(n.on); $('fErr').textContent = ''
+    $('dlg').showModal(); loadFormDay()
+  }
+  $('addBtn').onclick = () => {
+    formMode(null)
+    f.time = ''; f.tables = 0; f.free = false
+    $('fDate').value = date; setParty(0, 0); $('fName').value = ''; $('fPhone').value = ''; $('fNote').value = ''; setKoagari(false); $('fErr').textContent = ''
+    $('dlg').showModal(); loadFormDay()
+  }
+  $('fCancel').onclick = $('fClose').onclick = () => $('dlg').close()
+  // 取り消しは、編集の画面からだけできる（一覧から押しまちがえないように）
+  $('fDelete').onclick = () => {
+    const e = f.edit; if (!e) return
+    if (!confirm(nameOf(e) + ' の予約を取り消しますか？\n（カレンダーの予定も消えて、枠が空きます）')) return
+    $('fDelete').disabled = true; $('fErr').textContent = ''
+    call('adminCancel', e.id).then(() => { $('dlg').close(); toast('取り消しました'); return Promise.all([load(), loadNews()]) }).catch((err) => { $('fErr').textContent = err.message }).then(() => { $('fDelete').disabled = false })
+  }
+  $('form').onsubmit = (ev) => {
+    ev.preventDefault()
+    const form = { date: $('fDate').value, time: f.time, people: Number($('fPeople').value), kids: Number($('fKids').value) || 0, tables: f.tables, name: $('fName').value.trim(), phone: $('fPhone').value.trim(), note: fullNote() }
+    if (!form.date) { $('fErr').textContent = '日にちを選んでください'; return }
+    const tk = !!(f.edit && f.edit.takeout)
+    if (!form.people && !tk) { $('fErr').textContent = '人数を選んでください'; return }
+    if (!form.time) { $('fErr').textContent = '時間を選んでください'; return }
+    if (!form.name && !(f.edit && !f.edit.src)) { $('fErr').textContent = 'お名前を入れてください'; return }
+    // 空きが足りないときは、念のため確かめる（お店の判断で入れることもあるので、止めはしない）
+    const fd = f.day && f.day.date === form.date ? f.day : days[form.date]
+    if (fd && !tk) {
+      // 時間指定で入れた時間は、その時間が引かれる枠で確かめる（18:00 なら 17:00 の枠。枠の外なら確かめない）
+      const key = slotFor(form.time) || form.time
+      const s = fd.slots.find((x) => x.time === key)
+      let need = form.tables || (fd.tableSize ? Math.ceil(form.people / fd.tableSize) : 1)
+      // 直すとき：同じ日・同じ枠のままなら、今使っている分は引いて考える
+      if (f.edit && f.edit.date === form.date && f.edit.slot === key) need -= f.edit.tables || (fd.tableSize ? Math.ceil((f.edit.people || 2) / fd.tableSize) : 1)
+      if (s && s.limit != null && s.left < need && !confirm(s.limit === 0 ? 'この日の ' + key + ' は予約を受けない時間です。それでも入れますか？' : key + ' の枠は残り ' + s.left + ' です。それでも入れますか？')) return
+    }
+    $('fSave').disabled = true; $('fErr').textContent = ''
+    ;(f.edit ? call('adminUpdate', f.edit.id, form) : call('adminAdd', form)).then(() => {
+      $('dlg').close(); toast(f.edit ? '予約を変更しました' : 'カレンダーに入れました'); date = form.date; return load()
+    }).catch((e) => { $('fErr').textContent = e.message }).then(() => { $('fSave').disabled = false })
+  }
+
+  // ───── 1分ごとに新しくする ─────
+  // 日付が変わったら、「今日」を見ていた画面は新しい今日に進める（開きっぱなしでも、前の日のままにならないように）
+  let lastToday = jstToday()
+  function rollDay() { const now = jstToday(); if (now !== lastToday) { if (date === lastToday) date = now; lastToday = now } }
+  function refresh() { rollDay(); return Promise.all([viewOnly ? null : loadNews().catch((e) => toast(e.message)), load()]) }
+  call('adminRole').then((role) => {
+    viewOnly = role === 'view'
+    if (viewOnly) {
+      // 見るだけ用：入力・取り消し・新着の確認はなし。空き（残り・満席）は出さず、件数だけ
+      $('addBtn').hidden = true; $('soundBtn').hidden = true
+      $('subTitle').textContent = '予約の件数を見るだけの画面です'
+    } else loadNews().catch((e) => toast(e.message))
+    setView(view)
+  }).catch((e) => {
+    $('app').innerHTML = '<div class="gate"><h2>この画面を開けません</h2><p>' + esc(e.message) + '</p></div>'
+    $('addBtn').hidden = true; $('soundBtn').hidden = true
+  })
+  setInterval(() => { if (!$('dlg').open) refresh() }, 60000)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
+})()
+</script>
+</body>
+</html>
