@@ -68,7 +68,7 @@
   .dots i.over { background: var(--accent); border-color: var(--accent); }
   .sechead { grid-column: 1 / -1; font-weight: 700; font-size: 17px; margin-top: 4px; } .sechead small { font-weight: 400; font-size: 13px; color: var(--sub); margin-left: 8px; }
   .secnone { grid-column: 1 / -1; color: var(--sub); padding: 2px 2px 6px; }
-  .slot.wide { grid-column: 1 / -1; } .slot.wide .pills { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 6px; }
+  .slot.wide { grid-column: 1 / -1; } .slot.wide .pills { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 0; }
   .pill b .tm { font-weight: 700; margin-right: 8px; font-variant-numeric: tabular-nums; }
   .pills { display: grid; gap: 6px; margin-top: 10px; }
   .pills:empty { display: none; }
@@ -589,9 +589,9 @@
     const lunchOn = !!LUNCH_FREE[store]
     const lunch = lunchOn ? d.events.filter((e) => !e.cancelled && isLunch(e)) : []
     // ランチをまとめるお店：上に「ランチ」（予約がなければ「なし」だけ）、下に「ディナー」
-    const lunchHtml = !lunchOn ? '' : '<div class="sechead">ランチ<small>' + LUNCH_FROM + '〜' + LUNCH_TO + '</small></div>' +
-      (lunch.length ? '<div class="slot noon wide"><div class="sum">予約：' + lunch.length + '組' + (viewOnly ? '・' + lunch.reduce((n, e) => n + (e.people || 2), 0) + '名' : '') + '</div>' + (viewOnly ? '' : '<div class="pills">' + lunch.map((e) => pillHtml(d, e, true)).join('') + '</div>') + '</div>' : '<div class="secnone">なし</div>') +
-      '<div class="sechead">ディナー</div>'
+    const lunchHtml = !lunchOn ? '' : '<div class="sechead">ランチ' + (lunch.length ? '<small>合計 ' + lunch.length + '組</small>' : '') + '</div>' +
+      (lunch.length ? '<div class="slot noon wide">' + (viewOnly ? '<div class="sum">' + lunch.reduce((n, e) => n + (e.people || 2), 0) + '名</div>' : '<div class="pills">' + lunch.map((e) => pillHtml(d, e, true)).join('') + '</div>') + '</div>' : '<div class="secnone">なし</div>') +
+      '<div class="sechead">ディナー<small>合計 ' + d.events.filter((e) => !e.cancelled && !e.takeout && !isLunch(e)).length + '組</small></div>'
     $('slots').innerHTML = lunchHtml + d.slots.filter((s) => !lunchOn || s.time >= LUNCH_TO).map((s) => {
       if (viewOnly) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left"><b>' + s.groups + '</b> 組</div><div class="sum">' + s.people + '名</div></div>'
       if (s.limit === 0) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">受付なし</div><div class="sum">予約：' + s.groups + '組</div>' + pillsHtml(d, s) + '</div>'
