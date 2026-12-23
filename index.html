@@ -80,7 +80,6 @@
   .cal-day:disabled { color: var(--faint); cursor: not-allowed; text-decoration: line-through; text-decoration-color: var(--line); }
   .walkin { font-size: 13px; line-height: 1.7; margin: 14px 0 0; padding: 14px 14px; border-radius: 10px; background: #f3efe6; color: var(--ink, #333); }
   .walkin .nb { display: inline-block; }
-  #courseRuleNote { white-space: pre-line; }
   .walkin.stay b { font-size: 15px; }
   .walkin b { font-weight: 700; font-size: 17px; line-height: 1.6; display: inline-block; padding: 2px 0; }
   .cal-picked { font-size: 13px; margin: 10px 2px 0; color: var(--sub); }
@@ -187,6 +186,7 @@
   /* 席のみ／コース（コースのあるお店だけ） */
   .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .plans .chip { font-size: 17px; letter-spacing: .1em; padding: 14px 6px; }
+  .plans [data-plan] { font-weight: 700; }
   .expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
   .expand.open { grid-template-rows: 1fr; }
   .expand > div { overflow: hidden; }
@@ -201,7 +201,7 @@
   .courses .cnote { margin: 0 0 -2px; font-size: 12px; color: var(--sub); text-align: right; }
   .course .items { display: block; font-size: 12px; line-height: 1.55; color: var(--sub); font-weight: 400; padding: 5px 13px 0; letter-spacing: .01em; }
   .course[aria-pressed="true"] .items { color: var(--paper); opacity: .85; }
-  .plans .chip small { font-size: 11px; }
+  .plans .chip small { font-size: 11px; font-weight: 400; }
   /* 飲み放題：オプションの1つとして、小さなチェックの行で出す（おすすめにはしない） */
   .drink-opt { position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 0; padding: 10px 13px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); cursor: pointer; user-select: none; }
   .drink-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -437,7 +437,7 @@
       plan: 'ご予約の内容', planSeat: '席のみ予約', planCourse: 'コース予約', courseNote: 'コースは大人の人数分をご用意します。お子さまのお料理は、当日お店でご注文ください。',
       yen: (n) => n.toLocaleString('ja-JP') + '円', perPerson: '1名さま・税込', kPlan: 'ご予約', seatOnly: '席のみ',
       courseLine: (name, price, n) => name + '（' + price + ' × 大人' + n + '名さま・税込）',
-      courseRule: (r) => [r.minPeople ? '大人' + r.minPeople + '名さまから' : '', r.daysBefore ? (r.daysBefore === 1 ? '前日' : r.daysBefore + '日前') + 'まで' : ''].filter(Boolean).join('\n'), // 「大人2名さまから」で改行する
+      courseRule: (r) => (r.minPeople ? '大人' + r.minPeople + '名さまから' : ''), // 「前日まで」は書かない（もともと前日までの日しか選べないため）
       courseNoPeople: (n) => 'コースは大人' + n + '名さまからです。', courseNoDate: (d) => 'コースのご予約は' + (d === 1 ? '前日' : d + '日前') + 'までです。この日は席のみ承ります。',
       drinkTitle: (m) => '飲み放題 ' + m + '分', drinkPer: '大人1名さま・税込', drinkLO: (n) => 'ラストオーダーは終了の' + n + '分前',
       withDrink: (m) => '＋飲み放題' + m + '分',
@@ -480,7 +480,7 @@
       plan: 'Booking type', planSeat: 'Table only', planCourse: 'Course meal', courseNote: 'The course is prepared for each adult. Please order children\'s meals at the restaurant.',
       yen: (n) => '¥' + n.toLocaleString('en-US'), perPerson: 'per person, tax incl.', kPlan: 'Booking', seatOnly: 'Table only',
       courseLine: (name, price, n) => name + ' (' + price + ' × ' + n + (n === 1 ? ' adult' : ' adults') + ', tax incl.)',
-      courseRule: (r) => [r.minPeople ? r.minPeople + '+ adults' : '', r.daysBefore ? 'book ' + (r.daysBefore === 1 ? 'by the day before' : r.daysBefore + ' days ahead') : ''].filter(Boolean).join(', '),
+      courseRule: (r) => (r.minPeople ? r.minPeople + '+ adults' : ''),
       courseNoPeople: (n) => 'Course meals are for ' + n + ' or more adults.', courseNoDate: (d) => 'Course meals must be booked ' + (d === 1 ? 'by the day before' : d + ' days ahead') + '. Table only is available for this date.',
       drinkTitle: (m) => 'All-you-can-drink ' + m + ' min', drinkPer: 'per adult, tax incl.', drinkLO: (n) => 'Last order ' + n + ' min before the end',
       withDrink: (m) => ' + all-you-can-drink (' + m + ' min)',
@@ -523,7 +523,7 @@
       plan: '预约类型', planSeat: '仅订座', planCourse: '套餐预约', courseNote: '套餐按成人人数准备。儿童餐请到店后点餐。',
       yen: (n) => n.toLocaleString('en-US') + '日元', perPerson: '每位・含税', kPlan: '预约内容', seatOnly: '仅订座',
       courseLine: (name, price, n) => name + '（' + price + ' × 成人' + n + '位・含税）',
-      courseRule: (r) => [r.minPeople ? '成人' + r.minPeople + '位起' : '', r.daysBefore ? (r.daysBefore === 1 ? '需提前一天' : '需提前' + r.daysBefore + '天') + '预约' : ''].filter(Boolean).join('・'),
+      courseRule: (r) => (r.minPeople ? '成人' + r.minPeople + '位起' : ''),
       courseNoPeople: (n) => '套餐成人' + n + '位起订。', courseNoDate: (d) => '套餐需提前' + (d === 1 ? '一' : d) + '天预约。当天仅接受订座。',
       drinkTitle: (m) => '畅饮 ' + m + '分钟', drinkPer: '每位成人・含税', drinkLO: (n) => '结束前' + n + '分钟最后点单',
       withDrink: (m) => '＋畅饮' + m + '分钟',
@@ -566,7 +566,7 @@
       plan: '預約類型', planSeat: '僅訂位', planCourse: '套餐預約', courseNote: '套餐按成人人數準備。兒童餐請到店後點餐。',
       yen: (n) => n.toLocaleString('en-US') + '日圓', perPerson: '每位・含稅', kPlan: '預約內容', seatOnly: '僅訂位',
       courseLine: (name, price, n) => name + '（' + price + ' × 成人' + n + '位・含稅）',
-      courseRule: (r) => [r.minPeople ? '成人' + r.minPeople + '位起' : '', r.daysBefore ? (r.daysBefore === 1 ? '需提前一天' : '需提前' + r.daysBefore + '天') + '預約' : ''].filter(Boolean).join('・'),
+      courseRule: (r) => (r.minPeople ? '成人' + r.minPeople + '位起' : ''),
       courseNoPeople: (n) => '套餐成人' + n + '位起訂。', courseNoDate: (d) => '套餐需提前' + (d === 1 ? '一' : d) + '天預約。當天僅接受訂位。',
       drinkTitle: (m) => '暢飲 ' + m + '分鐘', drinkPer: '每位成人・含稅', drinkLO: (n) => '結束前' + n + '分鐘最後點餐',
       withDrink: (m) => '＋暢飲' + m + '分鐘',
