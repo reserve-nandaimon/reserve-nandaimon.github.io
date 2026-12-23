@@ -95,6 +95,10 @@
   .tag.net { background: #e7f1fb; color: #1d4f86; }
   .tag.tel { background: #efeae2; color: var(--sub); }
   .tag.new { background: var(--new); color: #fff; }
+  .tag.plan { background: #fbe9e2; color: #8a3a22; } .tag.drink { background: #e3f3e6; color: #1f6a35; }
+  .rsv .acts .tag { align-self: center; margin-left: 0; font-size: 13px; padding: 4px 10px; }
+  .rsv .acts .tag, .rsv .name .tag.plan, .rsv .name .tag.drink { white-space: nowrap; }
+  .rsv .acts .tag { display: none; }
   .tag.warn { background: #fdf1d8; color: var(--warn); }
   .rsv a { color: inherit; }
   .empty { color: var(--sub); padding: 8px 2px; }
@@ -231,7 +235,9 @@
     .rsv .name { font-size: 17px; }
     .rsv .time { grid-column: 1; } .rsv .name { grid-column: 2; }
     .rsv .detail { grid-column: 1 / -1; grid-row: 2; font-size: 14px; }
-    .rsv .acts { grid-row: 3; grid-column: 1 / -1; justify-content: flex-start; }
+    .rsv .acts { grid-row: 3; grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
+    /* スマホ：コースと飲み放題は、編集ボタンの横に出す */
+    .rsv .acts .tag { display: inline-block; } .rsv .name .tag.plan, .rsv .name .tag.drink { display: none; }
     /* 週：1日ずつ縦に並べる */
     .cols { grid-template-columns: 1fr !important; gap: 8px; }
     .colhead { font-size: 16px; }
@@ -298,7 +304,7 @@
   <form class="form" id="form" method="dialog">
     <button type="button" class="fclose" id="fClose" aria-label="閉じる">×</button>
     <h2 id="fTitle">電話予約を入れる</h2>
-    <p class="fhint" id="fHint" hidden>ネット予約は、人数・日にち・時間・席を編集できます。お名前や電話番号は、カレンダーで変更してください。</p>
+    <p class="fhint" id="fHint" hidden>ネット予約は、人数・日にち・時間・席を編集できます。お名前・電話番号・コースは、カレンダーで変更してください。</p>
     <div class="field"><label for="fName">お名前</label><input id="fName" autocomplete="off" placeholder="例：ヤマダ"></div>
     <div class="row2 keep" id="fParty">
       <div class="field"><label for="fAdults">大人</label><select id="fAdults"></select></div>
@@ -309,6 +315,8 @@
     <div class="field" id="fTimesBox"><label>時間</label><div class="chips" id="fTimes"></div>
       <div class="freeTime" id="fFreeBox" hidden><input type="time" id="fFree" aria-label="時間を入れる"><small id="fFreeHint"></small></div></div>
     <div class="field" id="fTablesBox"><label>席（人数から決まります）</label><div class="chips" id="fTables"></div></div>
+    <div class="field" id="fCourseBox" hidden><label>コース</label><div class="chips" id="fCourse"></div></div>
+    <div class="field" id="fDrinkBox" hidden><label>飲み放題</label><div class="chips" id="fDrink"></div></div>
     <div class="field"><label for="fPhone">電話番号</label><input id="fPhone" inputmode="tel" autocomplete="off" placeholder="例：090-1234-5678"></div>
     <div class="field" id="fWishBox" hidden><label>席の希望</label><div class="chips"><button type="button" class="chip" id="fKoagari" aria-pressed="false">小上がり希望</button></div></div>
     <div class="field"><label for="fNote">メモ（任意）</label><input id="fNote" autocomplete="off" placeholder="例：誕生日、アレルギーあり"></div>
@@ -340,6 +348,9 @@
   // 時間ごとの色：夜（17・19・21時）は 0〜2、昼（11・12・13時）は 3〜5
   const slotCls = (time) => (Number(String(time).slice(0, 2)) >= 15 ? 'eve' : 'noon') // 色は昼（薄い黄色）と夜（薄い青）の2つ
   const TABLE_STORES = { 帆立家: true, 南大門: true }
+  // コースのあるお店（Code.gs の courses と同じ id・名前にする。size は、そのコースだけ1テーブルの人数が決まっているとき）
+  const COURSES = { 南大門: [{ id: 'mankitsu', name: '焼肉満喫コース', price: 3300 }, { id: 'yokubari', name: 'よくばりコース', price: 3300 }, { id: 'karubi', name: 'カルビ三昧コース', price: 3300 }, { id: 'tokusen', name: '特選焼肉コース', price: 4400, size: 4 }] }
+  const courseOf = (id) => (COURSES[store] || []).filter((c) => c.id === id)[0] || null
   const SNUG = { 帆立家: true } // 4名テーブルに5名（少し狭め）も入れられるお店
   const $ = (id) => document.getElementById(id)
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -603,6 +614,8 @@
     const name = nameOf(e).replace(/様$/, '')
     let t = e.title.replace(/^(【(ネット予約|テイクアウト|キャンセル)】)+/, '')
     if (name && t.indexOf(name) === 0) t = t.slice(name.length).replace(/^\s*(さま|様)/, '')
+    // コースと飲み放題は、札で出すので外す
+    if (COURSES[store]) { COURSES[store].forEach((c) => { t = t.split(c.name).join(' ') }); t = t.replace(/(^|[\s　＋+])飲み放題(\d+分)?(?=$|[\s　、,（(])/g, ' ').replace(/(^|\s)[＋+](?=\s|$)/g, ' ') }
     return t.replace(/[0-9０-９]+\s*(名|人)(様)?/, ' ').replace(/[（(]子\s*[0-9０-９]+[）)]/, ' ').replace(/[0-9０-９]+\s*(テーブル|卓|席)/, ' ').replace(/\+?\d[\d-]{8,}\d/g, ' ').replace(/[\s　]+/g, ' ').trim()
   }
   function rsvHtml(e) {
@@ -614,9 +627,12 @@
       e.phone ? '☎ <a href="tel:' + esc(e.phone.replace(/[^\d+]/g, '')) + '">' + esc(e.phone) + '</a>' : '',
       esc(extraOf(e)),
     ].filter(Boolean).join('　')
+    // コースと飲み放題の札（スマホは編集ボタンの横、広い画面はお名前の横）
+    const c = courseOf(e.course)
+    const plan = e.takeout ? '' : (c ? '<span class="tag plan">' + esc(c.name) + '</span>' : '') + (e.drink ? '<span class="tag drink">飲み放題あり</span>' : '')
     return '<div class="rsv' + (e.cancelled ? ' cancelled' : '') + '"><div class="time">' + esc(e.time) + '</div>' +
-      '<div class="name">' + esc(nameOf(e)) + tags + (e.cancelled ? '<span class="tag tel">キャンセル</span>' : '') + '</div>' +
-      '<div class="acts">' + (e.cancelled || viewOnly ? '' : '<button class="btn small" data-edit="' + esc(e.id) + '">編集</button>') + '</div>' +
+      '<div class="name">' + esc(nameOf(e)) + tags + (e.cancelled ? '<span class="tag tel">キャンセル</span>' : '') + plan + '</div>' +
+      '<div class="acts">' + (e.cancelled || viewOnly ? '' : '<button class="btn small" data-edit="' + esc(e.id) + '">編集</button>') + plan + '</div>' +
       '<div class="detail">' + detail + '</div></div>'
   }
   $('list').onclick = (ev) => {
@@ -650,7 +666,7 @@
 
   // ───── 電話予約の入力 ─────
   // free＝「時間指定」を押して、枠にない時間を自分で入れているとき（常連さん・特別枠など）
-  const f = { time: '', tables: 0, day: null, free: false }
+  const f = { time: '', tables: 0, day: null, free: false, course: '', drink: false }
   // 小上がり希望：ボタンで入れる（メモの頭に「小上がり希望」と書いて残す。編集で開くと、ボタンに戻る）
   const KOAGARI = '小上がり希望'
   $('fWishBox').hidden = store !== '帆立家'
@@ -674,7 +690,8 @@
   }
   function tableOptions() {
     const people = Number($('fPeople').value) || 1
-    const size = (f.day && f.day.tableSize) || 4
+    // コースで1テーブルの人数が決まっていれば、その人数（南大門の特選は、混む日も4名）
+    const size = (courseOf(f.course) || {}).size || (f.day && f.day.tableSize) || 4
     // 少し狭めで入れられるお店は、1名はみ出すとき（5・9・13名…）だけ少ない方も選べる
     const n = Math.ceil(people / size)
     return SNUG[store] && people > size && people % size === 1 ? [n - 1, n] : [n]
@@ -692,6 +709,14 @@
       if (opts.length > 1) chips('fTables', opts, f.tables, (v) => v + '席' + (v < opts[opts.length - 1] ? '（少し狭め）' : ''))
       else $('fTables').innerHTML = '<div class="tablesAuto">' + opts[0] + '席</div>'
       need = f.tables
+    }
+    // コースと飲み放題（コースのあるお店だけ。テイクアウトの注文には出さない）
+    const planOn = !!COURSES[store] && !(f.edit && f.edit.takeout)
+    $('fCourseBox').hidden = $('fDrinkBox').hidden = !planOn
+    if (planOn) {
+      const lockPlan = !!f.edit && !f.edit.src
+      $('fCourse').innerHTML = [{ id: '', name: 'なし（席のみ）' }].concat(COURSES[store]).map((c) => '<button type="button" class="chip" data-v="' + c.id + '" aria-pressed="' + (c.id === f.course) + '"' + (lockPlan ? ' disabled' : '') + '>' + esc(c.name) + (c.price ? '<small class="cl">' + c.price.toLocaleString('ja-JP') + '円</small>' : '') + '</button>').join('')
+      $('fDrink').innerHTML = [[false, 'なし'], [true, 'あり']].map((x) => '<button type="button" class="chip" data-v="' + (x[0] ? 1 : 0) + '" aria-pressed="' + (x[0] === !!f.drink) + '"' + (lockPlan ? ' disabled' : '') + '>' + x[1] + '</button>').join('')
     }
     // 時間のボタンに、その日の残りと、この人数が入るかを出す
     const unit = TABLE_STORES[store] ? '席' : '件'
@@ -742,6 +767,8 @@
     f.free = false; f.time = b.dataset.v; renderForm()
   }
   $('fFree').oninput = $('fFree').onchange = () => { const v = $('fFree').value; f.time = /^\d{2}:\d{2}/.test(v) ? v.slice(0, 5) : ''; $('fErr').textContent = ''; renderForm() }
+  $('fCourse').onclick = (ev) => { const b = ev.target.closest('[data-v]'); if (b && !b.disabled) { f.course = b.dataset.v; renderForm() } }
+  $('fDrink').onclick = (ev) => { const b = ev.target.closest('[data-v]'); if (b && !b.disabled) { f.drink = b.dataset.v === '1'; renderForm() } }
   $('fTables').onclick = (ev) => { const b = ev.target.closest('[data-v]'); if (b) { f.tables = Number(b.dataset.v); renderForm() } }
   function loadFormDay() {
     const want = $('fDate').value
@@ -757,20 +784,20 @@
     const lock = !!e && !e.src
     const tk = !!e && !!e.takeout
     $('fHint').hidden = !lock
-    $('fHint').textContent = tk ? 'テイクアウトの注文は、受け取りの日にちと時間を編集できます。注文の中身は、カレンダーで変更してください。' : 'ネット予約は、人数・日にち・時間・席を編集できます。お名前や電話番号は、カレンダーで変更してください。'
+    $('fHint').textContent = tk ? 'テイクアウトの注文は、受け取りの日にちと時間を編集できます。注文の中身は、カレンダーで変更してください。' : 'ネット予約は、人数・日にち・時間・席を編集できます。お名前・電話番号・コースは、カレンダーで変更してください。'
     $('fParty').hidden = tk; $('fDelete').textContent = tk ? 'この注文を取り消す' : 'この予約を取り消す'
     $('fDelete').hidden = !e
     ;['fName', 'fPhone', 'fNote', 'fKoagari'].forEach((id) => { $(id).disabled = lock })
   }
   function openEdit(e) {
     formMode(e)
-    f.time = e.time; f.tables = e.tables || 0; f.free = !!e.takeout
+    f.time = e.time; f.tables = e.tables || 0; f.free = !!e.takeout; f.course = e.course || ''; f.drink = !!e.drink
     $('fDate').value = e.date; setParty(e.people, e.kids); $('fName').value = nameOf(e).replace(/様$/, ''); $('fPhone').value = e.phone || ''; const n = splitNote(e.note); $('fNote').value = n.text; setKoagari(n.on); $('fErr').textContent = ''
     $('dlg').showModal(); loadFormDay()
   }
   $('addBtn').onclick = () => {
     formMode(null)
-    f.time = ''; f.tables = 0; f.free = false
+    f.time = ''; f.tables = 0; f.free = false; f.course = ''; f.drink = false
     $('fDate').value = date; setParty(0, 0); $('fName').value = ''; $('fPhone').value = ''; $('fNote').value = ''; setKoagari(false); $('fErr').textContent = ''
     $('dlg').showModal(); loadFormDay()
   }
@@ -784,7 +811,7 @@
   }
   $('form').onsubmit = (ev) => {
     ev.preventDefault()
-    const form = { date: $('fDate').value, time: f.time, people: Number($('fPeople').value), kids: Number($('fKids').value) || 0, tables: f.tables, name: $('fName').value.trim(), phone: $('fPhone').value.trim(), note: fullNote() }
+    const form = { date: $('fDate').value, time: f.time, people: Number($('fPeople').value), kids: Number($('fKids').value) || 0, tables: f.tables, name: $('fName').value.trim(), phone: $('fPhone').value.trim(), note: fullNote(), course: f.course, drink: f.drink }
     if (!form.date) { $('fErr').textContent = '日にちを選んでください'; return }
     const tk = !!(f.edit && f.edit.takeout)
     if (!form.people && !tk) { $('fErr').textContent = '人数を選んでください'; return }
