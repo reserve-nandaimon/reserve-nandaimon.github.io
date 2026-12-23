@@ -72,6 +72,8 @@
   .slot.wide { grid-column: 1 / -1; } .slot.wide .pills { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 0; }
   .pill b .tm { font-weight: 700; margin-right: 8px; font-variant-numeric: tabular-nums; }
   .must { color: #b3261e; font-weight: 700; font-size: 12px; margin-left: 4px; }
+  .req { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: #fff4d6; border: 1px solid #e6c873; color: var(--ink); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; } .req b { display: inline-block; font-size: 12px; background: #b7791f; color: #fff; border-radius: 6px; padding: 1px 8px; margin-right: 8px; vertical-align: 1px; }
+  #fReq { margin: 0 0 10px; }
   .made { margin: 4px 0 10px; padding: 9px 12px; border-radius: 10px; background: #f1efe9; color: var(--sub); font-size: 14px; }
   .pills { display: grid; gap: 6px; margin-top: 10px; }
   .pills:empty { display: none; }
@@ -320,6 +322,7 @@
     <button type="button" class="fclose" id="fClose" aria-label="閉じる">×</button>
     <h2 id="fTitle">電話予約を入れる</h2>
     <div class="made" id="fMade" hidden></div>
+    <div class="req" id="fReq" hidden></div>
     <p class="fhint" id="fHint" hidden>ネット予約は、人数・日にち・時間・席を編集できます。お名前・電話番号・コースは、カレンダーで変更してください。</p>
     <div class="field"><label for="fName">お名前</label><input id="fName" autocomplete="off" placeholder="例：ヤマダ"></div>
     <div class="row2 keep" id="fParty">
@@ -454,7 +457,7 @@
       $('newsTitle').textContent = '🆕 新着のネット予約　' + list.length + '件'
       $('newsList').innerHTML = list.map((e) =>
         '<div class="news-row"><div class="what"><b>' + fmt(e.date) + '　' + esc(e.time) + '</b>　' + esc(nameOf(e)) + '　' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') +
-        '<div class="meta">' + esc(e.title.replace(/^【ネット予約】/, '')) + (e.phone ? '　☎ ' + esc(e.phone) : '') + '　（受付 ' + esc(e.created) + '）</div></div>' +
+        '<div class="meta">' + esc(e.title.replace(/^【ネット予約】/, '')) + (e.phone ? '　☎ ' + esc(e.phone) : '') + '　（受付 ' + esc(e.created) + '）</div>' + reqHtml(e) + '</div>' +
         '<button class="btn small" data-go="' + e.date + '">この日を見る</button>' +
         '<button class="btn small primary" data-ack="' + esc(e.id) + '">確認した</button></div>').join('')
       document.title = (list.length ? '(' + list.length + ') ' : '') + (LABEL[store] || store) + ' 予約管理'
@@ -658,6 +661,8 @@
     if (COURSES[store]) { COURSES[store].forEach((c) => { t = t.split(c.name).join(' ') }); t = t.replace(/(^|[\s　＋+])飲み放題(\d+分)?(?=$|[\s　、,（(])/g, ' ').replace(/(^|\s)[＋+](?=\s|$)/g, ' ') }
     return t.replace(/[0-9０-９]+\s*(名|人)(様)?/, ' ').replace(/[（(]子\s*[0-9０-９]+[）)]/, ' ').replace(/[0-9０-９]+\s*(テーブル|卓|席)/, ' ').replace(/\+?\d[\d-]{8,}\d/g, ' ').replace(/[\s　]+/g, ' ').trim()
   }
+  // ネット予約でお客さまが書いた「ご要望」。目立つように、1行使って出す
+  const reqHtml = (e) => (e.request ? '<div class="req"><b>ご要望</b>' + esc(e.request) + '</div>' : '')
   function rsvHtml(e) {
     const tags = (e.takeout ? '<span class="tag net">テイクアウト</span>' : e.net ? '<span class="tag net">ネット</span>' : '<span class="tag tel">電話など</span>') +
       (e.net && !e.ack && !e.cancelled ? '<span class="tag new">新着</span>' : '') +
@@ -673,7 +678,7 @@
     return '<div class="rsv' + (e.cancelled ? ' cancelled' : '') + '"><div class="time">' + esc(e.time) + '</div>' +
       '<div class="name">' + esc(nameOf(e)) + tags + (e.cancelled ? '<span class="tag tel">キャンセル</span>' : '') + plan + '</div>' +
       '<div class="acts">' + (e.cancelled || viewOnly ? '' : '<button class="btn small" data-edit="' + esc(e.id) + '">編集</button>') + plan + '</div>' +
-      '<div class="detail">' + detail + '</div></div>'
+      '<div class="detail">' + detail + reqHtml(e) + '</div></div>'
   }
   $('list').onclick = (ev) => {
     const ed = ev.target.closest('[data-edit]')
@@ -846,6 +851,7 @@
     // 新しく入れるときは必須。前から入っている予約で担当者がわからないもの（手書きメモから入れた分など）は、空のままでも直せる
     $('fStaffMust').hidden = !!e && !e.staff
     // 編集のとき：いつ入力された予約か
+    $('fReq').hidden = !e || !e.request; $('fReq').innerHTML = e && e.request ? '<b>ご要望</b>' + esc(e.request) : ''
     $('fMade').hidden = !e || !e.createdAt
     if (e && e.createdAt) { const m = e.createdAt.match(/^(\d+)\/(\d+)\/(\d+) (\d+:\d+)$/); $('fMade').textContent = 'この予約は、' + (m ? m[1] + '年' + Number(m[2]) + '月' + Number(m[3]) + '日 ' + m[4] : e.createdAt) + ' に入力された予約です。' + (e.net ? '（ネット予約）' : '') }
   }
