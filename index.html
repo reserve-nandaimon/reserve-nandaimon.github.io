@@ -80,7 +80,10 @@
   .cal-day:disabled { color: var(--faint); cursor: not-allowed; text-decoration: line-through; text-decoration-color: var(--line); }
   .walkin { font-size: 13px; line-height: 1.7; margin: 14px 0 0; padding: 14px 14px; border-radius: 10px; background: #f3efe6; color: var(--ink, #333); }
   .walkin .nb { display: inline-block; }
-  .walkin.stay b { font-size: 15px; }
+  /* お席の時間の決まり：枠はつけず、※ の注意書きにする */
+  .staynote { font-size: 13px; line-height: 1.7; margin: 12px 0 0; padding-left: 1.4em; position: relative; color: var(--ink); }
+  .staynote::before { content: "※"; position: absolute; left: 0; }
+  .staynote b { font-weight: 700; }
   .walkin b { font-weight: 700; font-size: 17px; line-height: 1.6; display: inline-block; padding: 2px 0; }
   .cal-picked { font-size: 13px; margin: 10px 2px 0; color: var(--sub); }
   .cal-picked b { color: var(--ink); font-weight: 600; font-size: 18px; letter-spacing: .06em; }
@@ -304,7 +307,7 @@
       <label><span data-t="time" id="timeLabel">時間</span><span class="req" data-t="req">必須</span></label>
       <div class="slots" id="slots"><p class="note">先に日にちをお選びください。</p></div>
       <div class="field-error" id="peopleErr"></div>
-      <p class="walkin stay" id="stayNote" hidden></p>
+      <p class="staynote" id="stayNote" hidden></p>
       <p class="walkin" id="walkIn" hidden data-t="walkIn" data-html>ネットのご予約が満席の時間でも、<br><b><span class="nb">直接ご来店いただければ</span><span class="nb">ご入店可能でございます。</span></b><br>混み合っている場合は、お待ちいただくことがございます。</p>
       <div id="seatBox" hidden>
         <label><span data-t="seating">お席</span><span class="req" data-t="req">必須</span></label>
