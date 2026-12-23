@@ -187,13 +187,16 @@
   .expand.open { grid-template-rows: 1fr; }
   .expand > div { overflow: hidden; }
   .courses { display: grid; gap: 8px; padding-top: 14px; }
-  .course { font: inherit; display: flex; flex-wrap: wrap; align-items: flex-start; overflow: hidden; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); cursor: pointer; text-align: left; transition: all .2s; }
-  .course b { font-size: 17px; font-weight: 600; letter-spacing: .08em; }
-  .course > span { font-size: 15px; white-space: nowrap; text-align: right; max-width: 7.5em; }
-  .course > span small { white-space: normal; }
-  .course small { display: block; font-size: 12px; color: var(--sub); font-weight: 400; margin-top: 2px; letter-spacing: .04em; }
-  .course .items { display: block; font-size: 12px; line-height: 1.6; color: var(--sub); font-weight: 400; margin-top: 6px; letter-spacing: .02em; }
-  .course[aria-pressed="true"] .items { color: var(--paper); opacity: .8; }
+  /* コース：写真は横長の帯、名前と料金は1行、内容は横いっぱい（縦を短く）。選んだコースは、丸に点が入る */
+  .course { font: inherit; display: block; overflow: hidden; width: 100%; padding: 0 0 11px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); cursor: pointer; text-align: left; transition: all .2s; }
+  .course .chead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; padding: 9px 13px 0; }
+  .course .radio { flex: none; width: 22px; height: 22px; border: 2px solid #9a938a; border-radius: 50%; background: #fff; display: grid; place-content: center; }
+  .course .radio::after { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); transform: scale(0); transition: transform .15s; }
+  .course b { font-size: 17px; font-weight: 600; letter-spacing: .06em; }
+  .course .cprice { margin-left: auto; font-size: 16px; white-space: nowrap; }
+  .courses .cnote { margin: 0 0 -2px; font-size: 12px; color: var(--sub); text-align: right; }
+  .course .items { display: block; font-size: 12px; line-height: 1.55; color: var(--sub); font-weight: 400; padding: 5px 13px 0; letter-spacing: .01em; }
+  .course[aria-pressed="true"] .items { color: var(--paper); opacity: .85; }
   .plans .chip small { font-size: 11px; }
   /* 飲み放題：写真つきの目立つ枠。チェックで追加 */
   .drink-card { position: relative; display: flex; align-items: stretch; gap: 0; margin: 14px 0 0; border: 2px solid #c9a24a; border-radius: 2px; background: var(--ink); color: var(--paper); cursor: pointer; overflow: hidden; user-select: none; transition: box-shadow .2s; }
@@ -212,11 +215,11 @@
   .drink-card.on .drink-toggle i { background: #c9a24a; }
   .drink-card.on .drink-toggle i::after { opacity: 1; }
   .drink-card.on { box-shadow: 0 0 0 3px rgba(201,162,74,.45); }
-  .course > img { display: block; flex: 0 0 calc(100% + 32px); width: calc(100% + 32px); aspect-ratio: 2 / 1; object-fit: cover; margin: -14px -16px 12px; background: var(--paper-2); }
-  .course > div { flex: 1; min-width: 0; }
+  .course > img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; background: var(--paper-2); }
   .course:hover { border-color: var(--ink); }
-  .course[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .course[aria-pressed="true"] small { color: var(--paper); opacity: .8; }
+  .course[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px #c9a24a; }
+  .course[aria-pressed="true"] .radio { border-color: #c9a24a; }
+  .course[aria-pressed="true"] .radio::after { transform: scale(1); }
 
   /* 言語の切り替え */
   .langs { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; padding: 16px 0 0; }
@@ -1107,9 +1110,10 @@
     $('planErr').textContent = block
     const open = state.plan === 'course'
     $('courseBox').classList.toggle('open', open)
-    $('courses').innerHTML = list.map((c) => '<button type="button" class="course" data-course="' + esc(c.id) + '" aria-pressed="' + (c.id === state.course) + '"'
-      + (open ? '' : ' tabindex="-1"') + '>' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy" width="473" height="239">' : '') + '<div><b>' + esc(courseName(c)) + '</b>' + (c.items ? '<span class="items">' + esc(c.items[state.lang] || c.items.ja) + '</span>' : '') + '</div>'
-      + '<span>' + t('yen')(c.price) + '<small>' + t('perPerson') + '</small></span></button>').join('')
+    // 「1名さま・税込」は、コースごとに書かず、一覧の上に1回だけ出す（縦を短くするため）
+    $('courses').innerHTML = '<p class="cnote">※ ' + esc(t('perPerson')) + '</p>' + list.map((c) => '<button type="button" class="course" data-course="' + esc(c.id) + '" aria-pressed="' + (c.id === state.course) + '"'
+      + (open ? '' : ' tabindex="-1"') + '>' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy" width="473" height="239">' : '') + '<span class="chead"><i class="radio"></i><b>' + esc(courseName(c)) + '</b><span class="cprice">' + t('yen')(c.price) + '</span></span>'
+      + (c.items ? '<span class="items">' + esc(c.items[state.lang] || c.items.ja) + '</span>' : '') + '</button>').join('')
     $('courses').querySelectorAll('[data-course]').forEach((b) => { b.onclick = () => { state.course = b.dataset.course; renderPlan(); update() } })
     $('drinkRow').hidden = !s.drink
     if (s.drink) {
