@@ -1342,6 +1342,13 @@
     $('form').hidden = true; $('lead').hidden = true; $('confirm').hidden = false
     window.scrollTo(0, 0)
   })
+  // iPhone は、押せない所（白い枠の中の文字など）を2回つづけてタップすると、上の touch-action だけでは拡大してしまう。
+  // そこで、押せない所での2回めのタップだけを止める。ボタンや入力らんは止めない（つづけて押せるように）
+  { let last = 0, lx = 0, ly = 0
+    document.addEventListener('touchend', (ev) => { const t = ev.changedTouches[0], now = Date.now()
+      const twice = now - last < 400 && Math.abs(t.clientX - lx) < 40 && Math.abs(t.clientY - ly) < 40
+      last = now; lx = t.clientX; ly = t.clientY
+      if (twice && ev.cancelable && !ev.target.closest('button, a, input, select, textarea, label, summary')) ev.preventDefault() }, { passive: false }) }
   $('back').addEventListener('click', () => { $('confirm').hidden = true; $('form').hidden = false; $('lead').hidden = false })
   $('submit').addEventListener('click', () => {
     const v = values()
