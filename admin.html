@@ -717,7 +717,7 @@
     $('fCourseBox').hidden = $('fDrinkBox').hidden = !planOn
     if (planOn) {
       const lockPlan = !!f.edit && !f.edit.src
-      $('fCourse').innerHTML = [{ id: '', name: '来店（席のみ）' }].concat(COURSES[store]).map((c) => '<button type="button" class="chip" data-v="' + c.id + '" aria-pressed="' + (c.id === f.course) + '"' + (lockPlan ? ' disabled' : '') + '>' + esc(c.name) + (c.price ? '<small class="cl">' + c.price.toLocaleString('ja-JP') + '円</small>' : '') + '</button>').join('')
+      $('fCourse').innerHTML = [{ id: '', name: '来店', sub: 'コースなし' }].concat(COURSES[store]).map((c) => '<button type="button" class="chip" data-v="' + c.id + '" aria-pressed="' + (c.id === f.course) + '"' + (lockPlan ? ' disabled' : '') + '>' + esc(c.name) + (c.price ? '<small class="cl">' + c.price.toLocaleString('ja-JP') + '円</small>' : c.sub ? '<small class="cl">' + c.sub + '</small>' : '') + '</button>').join('')
       $('fDrink').innerHTML = [[false, 'なし'], [true, 'あり<small class="cl">' + DRINK[store].price.toLocaleString('ja-JP') + '円・' + DRINK[store].minutes + '分</small>']].map((x) => '<button type="button" class="chip" data-v="' + (x[0] ? 1 : 0) + '" aria-pressed="' + (x[0] === !!f.drink) + '"' + (lockPlan ? ' disabled' : '') + '>' + x[1] + '</button>').join('')
     }
     // 時間のボタンに、その日の残りと、この人数が入るかを出す
