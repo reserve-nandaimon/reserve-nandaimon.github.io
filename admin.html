@@ -72,6 +72,7 @@
   .pill b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill span { color: var(--sub); white-space: nowrap; font-size: 14px; }
   .pill span i { font-style: normal; display: inline-block; } .pill span u { text-decoration: none; }
+  .pill span em { font-style: normal; font-weight: 700; font-size: 12px; border-radius: 5px; padding: 1px 6px; margin-left: 6px; display: inline-block; } .pill span em.co { background: #fbe9e2; color: #8a3a22; } .pill span em.vi { background: #e9e6df; color: var(--sub); }
   .pill.new { background: #fbe9e3; box-shadow: inset 0 0 0 2px var(--accent); }
   .listbox { background: #efe9dd; border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 2px; }
   .listhead { font-size: 15px; font-weight: 700; color: var(--sub); margin-bottom: 10px; letter-spacing: .05em; }
@@ -221,6 +222,7 @@
     .slot { min-width: 0; }
     .dots { gap: 4px; flex-wrap: nowrap; } .dots i { flex: 0 1 13px; width: auto; height: auto; aspect-ratio: 1; min-width: 0; border-width: 1.5px; }
     .pill { flex-direction: column; align-items: stretch; gap: 0; border-radius: 10px; padding: 4px 8px; font-size: 13px; min-width: 0; }
+    .pill span em { font-size: 10px; padding: 0 4px; margin-left: 3px; }
     .pill { padding: 4px 6px; } .pill span { font-size: 11px; white-space: normal; } .pill span u { display: none; } .pill span i:first-child { margin-right: 3px; }
     .slot { padding: 10px 8px; } .slot .sum { font-size: 11px; }
     .listbox { padding: 10px 8px 0; }
@@ -603,7 +605,9 @@
     const unit = TABLE_STORES[store] ? '席' : ''
     return '<div class="pills">' + d.events.filter((e) => e.slot === s.time && !e.cancelled).map((e) => {
       const n = e.tables || (unit && d.tableSize ? Math.ceil((e.people || 2) / d.tableSize) : 0)
-      return '<div class="pill' + (e.net && !e.ack ? ' new' : '') + '"><b>' + esc(nameOf(e)) + '</b><span><i>' + (e.people ? e.people + '名' : '人数?') + (n && unit ? '<u>・</u></i><i>' + n + unit : '') + '</i></span></div>'
+      // コースのあるお店は、来店（コースなし）かコースかを一言で出す
+      const kind = COURSES[store] && !e.takeout ? '<em class="' + (e.course ? 'co' : 'vi') + '">' + (e.course ? 'コース' : '来店') + '</em>' : ''
+      return '<div class="pill' + (e.net && !e.ack ? ' new' : '') + '"><b>' + esc(nameOf(e)) + '</b><span><i>' + (e.people ? e.people + '名' : '人数?') + (n && unit ? '<u>・</u></i><i>' + n + unit : '') + '</i>' + kind + '</span></div>'
     }).join('') + '</div>'
   }
   // テイクアウトの注文：一覧では枠とは別に「テイクアウト」としてまとめる。注文の中身は、予定の名前の「さま」のあと（例：並×2・上×1）
