@@ -555,14 +555,14 @@
     // 受け付けない時間も、予約が入っていてもいなくても「受付なし」として必ず出す（電話で入れることがあるので、時間があることを見せる）
     $('slots').innerHTML = d.slots.map((s) => {
       if (viewOnly) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left"><b>' + s.groups + '</b> 組</div><div class="sum">' + s.people + '名</div></div>'
-      if (s.limit === 0) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">受付なし</div><div class="sum">' + s.groups + '組</div></div>'
-      if (s.limit == null) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">上限なし</div><div class="sum">' + s.groups + '組</div></div>'
+      if (s.limit === 0) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">受付なし</div><div class="sum">予約：' + s.groups + '組</div></div>'
+      if (s.limit == null) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">上限なし</div><div class="sum">予約：' + s.groups + '組</div></div>'
       const used = s.limit - s.left
       const cls = s.left === 0 ? 'full' : s.left <= 1 ? 'few' : ''
       return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div>' +
         '<div class="left ' + cls + '">' + (s.left === 0 ? '<b>満席</b>' : '残り <b>' + s.left + '</b>') + '<span class="of">/' + s.limit + (TABLE_STORES[store] ? '席' : '件') + '</span></div>' +
         dotsHtml(s.limit, used) +
-        '<div class="sum">' + s.groups + '組</div>' + pillsHtml(d, s) + '</div>'
+        '<div class="sum">予約：' + s.groups + '組</div>' + pillsHtml(d, s) + '</div>'
     }).join('')
     const groups = {}
     d.events.forEach((e) => { (groups[e.slot] = groups[e.slot] || []).push(e) })
