@@ -70,6 +70,7 @@
   .secnone { grid-column: 1 / -1; color: var(--sub); padding: 2px 2px 6px; }
   .slot.wide { grid-column: 1 / -1; } .slot.wide .pills { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 0; }
   .pill b .tm { font-weight: 700; margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .made { margin: 4px 0 10px; padding: 9px 12px; border-radius: 10px; background: #f1efe9; color: var(--sub); font-size: 14px; }
   .pills { display: grid; gap: 6px; margin-top: 10px; }
   .pills:empty { display: none; }
   .pill { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; background: #f3efe6; border-radius: 999px; padding: 6px 14px; font-size: 15px; }
@@ -314,6 +315,7 @@
   <form class="form" id="form" method="dialog">
     <button type="button" class="fclose" id="fClose" aria-label="閉じる">×</button>
     <h2 id="fTitle">電話予約を入れる</h2>
+    <div class="made" id="fMade" hidden></div>
     <p class="fhint" id="fHint" hidden>ネット予約は、人数・日にち・時間・席を編集できます。お名前・電話番号・コースは、カレンダーで変更してください。</p>
     <div class="field"><label for="fName">お名前</label><input id="fName" autocomplete="off" placeholder="例：ヤマダ"></div>
     <div class="row2 keep" id="fParty">
@@ -330,6 +332,7 @@
     <div class="field"><label for="fPhone">電話番号</label><input id="fPhone" inputmode="tel" autocomplete="off" placeholder="例：090-1234-5678"></div>
     <div class="field" id="fWishBox" hidden><label>席の希望</label><div class="chips"><button type="button" class="chip" id="fKoagari" aria-pressed="false">小上がり希望</button></div></div>
     <div class="field"><label for="fNote">メモ（任意）</label><input id="fNote" autocomplete="off" placeholder="例：誕生日、アレルギーあり"></div>
+    <div class="field" id="fStaffBox" hidden><label for="fStaff">予約を受けた担当者の氏名</label><input id="fStaff" autocomplete="off" maxlength="30" placeholder="例：山田"></div>
     <div class="err" id="fErr"></div>
     <div class="foot">
       <button class="btn danger" type="button" id="fDelete" hidden>この予約を取り消す</button>
@@ -373,6 +376,8 @@
     if (!LUNCH_FREE[store]) return d.slots.map(one)
     return [{ time: LUNCH_FROM, label: 'ランチ', groups: d.events.filter((e) => !e.cancelled && isLunch(e)).length }].concat(d.slots.filter((s) => s.time >= LUNCH_TO).map(one))
   }
+  // 電話予約に「予約を受けた担当者の氏名」の欄を出し、編集のときに「いつ入力された予約か」を出すお店
+  const STAFF = { 南大門: true }
   const SNUG = { 帆立家: true } // 4名テーブルに5名（少し狭め）も入れられるお店
   const $ = (id) => document.getElementById(id)
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -831,6 +836,12 @@
     $('fParty').hidden = tk; $('fDelete').textContent = tk ? 'この注文を取り消す' : 'この予約を取り消す'
     $('fDelete').hidden = !e
     ;['fName', 'fPhone', 'fNote', 'fKoagari'].forEach((id) => { $(id).disabled = lock })
+    // 担当者の欄は、名前を直せる予約だけ（ネット予約・テイクアウトには出さない）
+    $('fStaffBox').hidden = !STAFF[store] || lock
+    $('fStaff').value = (e && e.staff) || ''
+    // 編集のとき：いつ入力された予約か
+    $('fMade').hidden = !STAFF[store] || !e || !e.createdAt
+    if (e && e.createdAt) { const m = e.createdAt.match(/^(\d+)\/(\d+)\/(\d+) (\d+:\d+)$/); $('fMade').textContent = 'この予約は、' + (m ? m[1] + '年' + Number(m[2]) + '月' + Number(m[3]) + '日 ' + m[4] : e.createdAt) + ' に入力された予約です。' + (e.net ? '（ネット予約）' : '') }
   }
   function openEdit(e) {
     formMode(e)
@@ -855,6 +866,7 @@
   $('form').onsubmit = (ev) => {
     ev.preventDefault()
     const form = { date: $('fDate').value, time: f.time, people: Number($('fPeople').value), kids: Number($('fKids').value) || 0, tables: f.tables, name: $('fName').value.trim(), phone: $('fPhone').value.trim(), note: fullNote(), course: f.course, drink: f.drink }
+    if (STAFF[store] && !$('fStaffBox').hidden) form.staff = $('fStaff').value.trim()
     if (!form.date) { $('fErr').textContent = '日にちを選んでください'; return }
     const tk = !!(f.edit && f.edit.takeout)
     if (!form.people && !tk) { $('fErr').textContent = '人数を選んでください'; return }
