@@ -224,8 +224,9 @@
 
   /* 言語の切り替え */
   .langs { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; padding: 16px 0 0; }
-  .langs button { font: inherit; font-size: 13px; letter-spacing: .06em; background: none; border: 0; border-bottom: 1px solid transparent; color: var(--on-bg-sub); padding: 4px 2px; cursor: pointer; }
+  .langs button { font: inherit; font-size: 15px; letter-spacing: .06em; background: none; border: 0; border-bottom: 1px solid transparent; color: var(--on-bg-sub); padding: 4px 2px; cursor: pointer; }
   .langs button[aria-pressed="true"] { color: var(--on-bg); border-bottom-color: var(--on-bg); }
+  @media (max-width: 350px) { .langs { gap: 4px 8px; } .langs button { letter-spacing: 0; } } /* せまい画面でも1行に入れる */
 </style>
 </head>
 <body class="loading picking">
