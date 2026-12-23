@@ -732,7 +732,7 @@
   const splitNote = (note) => { const on = !$('fWishBox').hidden && String(note || '').indexOf(KOAGARI) >= 0; return { on: on, text: on ? String(note).split(KOAGARI).join('').replace(/^[、,\s　]+|[、,\s　]+$/g, '').replace(/[、,]{2,}/g, '、') : String(note || '') } }
   const fullNote = () => { const t = $('fNote').value.trim(); return hasKoagari() ? KOAGARI + (t ? '、' + t : '') : t }
   // 人数は「大人」と「お子さま」に分けて入れる（合計は fPeople に入れて、席の計算に使う）
-  const KIDS_AGE = { 帆立家: '未就学児', 南大門: '小学3年生以下', 柿源: '小学生以下' }
+  const KIDS_AGE = { 帆立家: '未就学児', 南大門: '小学3年生以下', 柿源: '未就学児' }
   $('fKidsAge').textContent = '（' + (KIDS_AGE[store] || '小学生以下') + '）'
   $('fAdults').insertAdjacentHTML('beforeend', '<option value="">選んでください</option>')
   for (let n = 1; n <= 30; n++) $('fAdults').insertAdjacentHTML('beforeend', '<option value="' + n + '">' + n + '名</option>')
