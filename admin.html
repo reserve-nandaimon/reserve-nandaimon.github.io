@@ -289,12 +289,6 @@
   .toast.on { opacity: 1; }
   .gate { max-width: 480px; margin: 80px auto; background: var(--card); border-radius: 16px; padding: 24px; text-align: center; }
   .upd { color: var(--sub); font-size: 13px; text-align: right; }
-  /* 横にスライドして日にちを動かした時の、小さな動き */
-  @keyframes slideNext { from { transform: translateX(28px); opacity: .4 } to { transform: none; opacity: 1 } }
-  @keyframes slidePrev { from { transform: translateX(-28px); opacity: .4 } to { transform: none; opacity: 1 } }
-  #app.slide-next { animation: slideNext .18s ease-out; }
-  #app.slide-prev { animation: slidePrev .18s ease-out; }
-  @media (prefers-reduced-motion: reduce) { #app.slide-next, #app.slide-prev { animation: none; } }
 </style>
 </head>
 <body>
@@ -704,13 +698,6 @@
   }
   $('prev').onclick = () => step(-1)
   $('next').onclick = () => step(1)
-  // スマホ：予約の所を横にスライドすると、前・次へ動く（左へ払うと次、右へ払うと前）。画面のはしから始めた動きは、ブラウザの「戻る」と重なるので使わない
-  { const app = $('app'); let sw = null
-    app.addEventListener('touchstart', (ev) => { const t = ev.touches[0]; sw = (ev.touches.length === 1 && t.clientX > 24 && t.clientX < innerWidth - 24) ? { x: t.clientX, y: t.clientY, at: Date.now() } : null }, { passive: true })
-    app.addEventListener('touchend', (ev) => { if (!sw) return; const t = ev.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, quick = Date.now() - sw.at < 700; sw = null
-      if (!quick || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return
-      const n = dx < 0 ? 1 : -1; step(n); app.classList.remove('slide-next', 'slide-prev'); void app.offsetWidth; app.classList.add(n > 0 ? 'slide-next' : 'slide-prev') }, { passive: true })
-    app.addEventListener('touchcancel', () => { sw = null }, { passive: true }) }
   $('today').onclick = () => { date = jstToday(); load() }
   $('datePick').onclick = () => openCal(date, (d) => { date = d; load() })
   // 日にちを選ぶ小さなカレンダー（月曜始まり）。日にちを押すと、すぐ閉じる
