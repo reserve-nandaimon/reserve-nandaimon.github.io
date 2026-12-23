@@ -354,7 +354,7 @@
   const slotCls = (time) => (Number(String(time).slice(0, 2)) >= 15 ? 'eve' : 'noon') // 色は昼（薄い黄色）と夜（薄い青）の2つ
   const TABLE_STORES = { 帆立家: true, 南大門: true }
   // コースのあるお店（Code.gs の courses と同じ id・名前にする。size は、そのコースだけ1テーブルの人数が決まっているとき）
-  const COURSES = { 南大門: [{ id: 'mankitsu', name: '焼肉満喫コース', price: 3300 }, { id: 'yokubari', name: 'よくばりコース', price: 3300 }, { id: 'karubi', name: 'カルビ三昧コース', price: 3300 }, { id: 'tokusen', name: '特選焼肉コース', price: 4400, size: 4 }] }
+  const COURSES = { 南大門: [{ id: 'mankitsu', name: '焼肉満喫コース', short: '満喫', price: 3300 }, { id: 'yokubari', name: 'よくばりコース', short: 'よくばり', price: 3300 }, { id: 'karubi', name: 'カルビ三昧コース', short: 'カルビ三昧', price: 3300 }, { id: 'tokusen', name: '特選焼肉コース', short: '特選', price: 4400, size: 4 }] }
   // コースに付けられる飲み放題（Code.gs の drink と同じ。大人1名さまの税込）
   const DRINK = { 南大門: { price: 2200, minutes: 100 } }
   const courseOf = (id) => (COURSES[store] || []).filter((c) => c.id === id)[0] || null
@@ -605,8 +605,8 @@
     const unit = TABLE_STORES[store] ? '席' : ''
     return '<div class="pills">' + d.events.filter((e) => e.slot === s.time && !e.cancelled).map((e) => {
       const n = e.tables || (unit && d.tableSize ? Math.ceil((e.people || 2) / d.tableSize) : 0)
-      // コースのあるお店は、来店（コースなし）かコースかを一言で出す
-      const kind = COURSES[store] && !e.takeout ? '<em class="' + (e.course ? 'co' : 'vi') + '">' + (e.course ? 'コース' : '来店') + '</em>' : ''
+      // コースのあるお店は、来店（コースなし）か、どのコースかを一言で出す（満喫・よくばり・カルビ三昧・特選）
+      const kind = COURSES[store] && !e.takeout ? '<em class="' + (e.course ? 'co' : 'vi') + '">' + esc((courseOf(e.course) || {}).short || '来店') + '</em>' : ''
       return '<div class="pill' + (e.net && !e.ack ? ' new' : '') + '"><b>' + esc(nameOf(e)) + '</b><span><i>' + (e.people ? e.people + '名' : '人数?') + (n && unit ? '<u>・</u></i><i>' + n + unit : '') + '</i>' + kind + '</span></div>'
     }).join('') + '</div>'
   }
