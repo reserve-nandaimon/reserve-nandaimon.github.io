@@ -74,6 +74,7 @@
   .must { color: #b3261e; font-weight: 700; font-size: 12px; margin-left: 4px; }
   .req { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: #fff4d6; border: 1px solid #e6c873; color: var(--ink); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; } .req b { display: inline-block; font-size: 12px; background: #b7791f; color: #fff; border-radius: 6px; padding: 1px 8px; margin-right: 8px; vertical-align: 1px; }
   #fReq { margin: 0 0 10px; }
+  .news-row .what .req { font-size: 15px; font-weight: 400; } .news-row .what .req b { font-size: 12px; } /* 新着の「ご要望」は、一覧と同じ大きさ */
   .made { margin: 4px 0 10px; padding: 9px 12px; border-radius: 10px; background: #f1efe9; color: var(--sub); font-size: 14px; }
   .pills { display: grid; gap: 6px; margin-top: 10px; }
   .pills:empty { display: none; }
@@ -456,7 +457,7 @@
       $('news').hidden = !list.length
       $('newsTitle').textContent = '🆕 新着のネット予約　' + list.length + '件'
       $('newsList').innerHTML = list.map((e) =>
-        '<div class="news-row"><div class="what"><b>' + fmt(e.date) + '　' + esc(e.time) + '</b>　' + esc(nameOf(e)) + '　' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') +
+        '<div class="news-row"><div class="what"><b>' + fmt(e.date) + '　' + esc(e.time) + '　' + esc(nameOf(e)) + '　' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') + '</b>' +
         '<div class="meta">' + esc(e.title.replace(/^【ネット予約】/, '')) + (e.phone ? '　☎ ' + esc(e.phone) : '') + '　（受付 ' + esc(e.created) + '）</div>' + reqHtml(e) + '</div>' +
         '<button class="btn small" data-go="' + e.date + '">この日を見る</button>' +
         '<button class="btn small primary" data-ack="' + esc(e.id) + '">確認した</button></div>').join('')
