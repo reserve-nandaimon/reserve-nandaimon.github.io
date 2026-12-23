@@ -350,6 +350,8 @@
   const TABLE_STORES = { 帆立家: true, 南大門: true }
   // コースのあるお店（Code.gs の courses と同じ id・名前にする。size は、そのコースだけ1テーブルの人数が決まっているとき）
   const COURSES = { 南大門: [{ id: 'mankitsu', name: '焼肉満喫コース', price: 3300 }, { id: 'yokubari', name: 'よくばりコース', price: 3300 }, { id: 'karubi', name: 'カルビ三昧コース', price: 3300 }, { id: 'tokusen', name: '特選焼肉コース', price: 4400, size: 4 }] }
+  // コースに付けられる飲み放題（Code.gs の drink と同じ。大人1名さまの税込）
+  const DRINK = { 南大門: { price: 2200, minutes: 100 } }
   const courseOf = (id) => (COURSES[store] || []).filter((c) => c.id === id)[0] || null
   const SNUG = { 帆立家: true } // 4名テーブルに5名（少し狭め）も入れられるお店
   const $ = (id) => document.getElementById(id)
@@ -716,7 +718,7 @@
     if (planOn) {
       const lockPlan = !!f.edit && !f.edit.src
       $('fCourse').innerHTML = [{ id: '', name: 'なし（席のみ）' }].concat(COURSES[store]).map((c) => '<button type="button" class="chip" data-v="' + c.id + '" aria-pressed="' + (c.id === f.course) + '"' + (lockPlan ? ' disabled' : '') + '>' + esc(c.name) + (c.price ? '<small class="cl">' + c.price.toLocaleString('ja-JP') + '円</small>' : '') + '</button>').join('')
-      $('fDrink').innerHTML = [[false, 'なし'], [true, 'あり']].map((x) => '<button type="button" class="chip" data-v="' + (x[0] ? 1 : 0) + '" aria-pressed="' + (x[0] === !!f.drink) + '"' + (lockPlan ? ' disabled' : '') + '>' + x[1] + '</button>').join('')
+      $('fDrink').innerHTML = [[false, 'なし'], [true, 'あり<small class="cl">' + DRINK[store].price.toLocaleString('ja-JP') + '円・' + DRINK[store].minutes + '分</small>']].map((x) => '<button type="button" class="chip" data-v="' + (x[0] ? 1 : 0) + '" aria-pressed="' + (x[0] === !!f.drink) + '"' + (lockPlan ? ' disabled' : '') + '>' + x[1] + '</button>').join('')
     }
     // 時間のボタンに、その日の残りと、この人数が入るかを出す
     const unit = TABLE_STORES[store] ? '席' : '件'
