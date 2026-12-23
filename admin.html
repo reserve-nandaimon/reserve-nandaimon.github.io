@@ -66,6 +66,10 @@
   .dots i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #b9b0a2; background: #fff; }
   .dots i.on { background: var(--ink); border-color: var(--ink); }
   .dots i.over { background: var(--accent); border-color: var(--accent); }
+  .sechead { grid-column: 1 / -1; font-weight: 700; font-size: 17px; margin-top: 4px; } .sechead small { font-weight: 400; font-size: 13px; color: var(--sub); margin-left: 8px; }
+  .secnone { grid-column: 1 / -1; color: var(--sub); padding: 2px 2px 6px; }
+  .slot.wide { grid-column: 1 / -1; } .slot.wide .pills { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 6px; }
+  .pill b .tm { font-weight: 700; margin-right: 8px; font-variant-numeric: tabular-nums; }
   .pills { display: grid; gap: 6px; margin-top: 10px; }
   .pills:empty { display: none; }
   .pill { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; background: #f3efe6; border-radius: 999px; padding: 6px 14px; font-size: 15px; }
@@ -222,6 +226,7 @@
     .slot { min-width: 0; }
     .dots { gap: 4px; flex-wrap: nowrap; } .dots i { flex: 0 1 13px; width: auto; height: auto; aspect-ratio: 1; min-width: 0; border-width: 1.5px; }
     .pill { flex-direction: column; align-items: stretch; gap: 0; border-radius: 10px; padding: 4px 8px; font-size: 13px; min-width: 0; }
+    .slot.wide .pills { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pill b .tm { margin-right: 4px; }
     .pill span em { font-size: 10px; padding: 0 4px; margin-left: 3px; }
     .pill { padding: 4px 6px; } .pill span { font-size: 11px; white-space: normal; } .pill span u { display: none; } .pill span i:first-child { margin-right: 3px; }
     .slot { padding: 10px 8px; } .slot .sum { font-size: 11px; }
@@ -351,13 +356,23 @@
   const LABEL = { 帆立家: '青森 帆立家', 南大門: '焼肉 南大門 新町店', 柿源: 'うなぎの柿源' }
   const SLOTS = { 帆立家: ['11:00', '12:00', '13:00', '17:00', '19:00', '21:00'], 南大門: ['11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '17:00', '19:00', '21:00'], 柿源: ['11:00', '12:00', '13:00', '17:00', '19:00'] }
   // 時間ごとの色：夜（17・19・21時）は 0〜2、昼（11・12・13時）は 3〜5
-  const slotCls = (time) => (Number(String(time).slice(0, 2)) >= 15 ? 'eve' : 'noon') // 色は昼（薄い黄色）と夜（薄い青）の2つ
+  const slotCls = (time) => (Number(String(time).slice(0, 2)) >= (LUNCH_FREE[store] ? 16 : 15) ? 'eve' : 'noon') // 色は昼（薄い黄色）と夜（薄い青）の2つ
   const TABLE_STORES = { 帆立家: true, 南大門: true }
   // コースのあるお店（Code.gs の courses と同じ id・名前にする。size は、そのコースだけ1テーブルの人数が決まっているとき）
   const COURSES = { 南大門: [{ id: 'mankitsu', name: '焼肉満喫コース', short: '満喫', price: 3300 }, { id: 'yokubari', name: 'よくばりコース', short: 'よくばり', price: 3300 }, { id: 'karubi', name: 'カルビ三昧コース', short: '三昧', price: 3300 }, { id: 'tokusen', name: '特選焼肉コース', short: '特選', price: 4400, size: 4 }] }
   // コースに付けられる飲み放題（Code.gs の drink と同じ。大人1名さまの税込）
   const DRINK = { 南大門: { price: 2200, minutes: 100 } }
   const courseOf = (id) => (COURSES[store] || []).filter((c) => c.id === id)[0] || null
+  // ランチに枠の上限がないお店：ランチは 11:00〜16:00 の間で時間を入れる（決まった枠にしない）。日の画面は、上にランチ・下にディナー
+  const LUNCH_FREE = { 南大門: true }
+  const LUNCH_FROM = '11:00', LUNCH_TO = '16:00'
+  const isLunch = (e) => !!LUNCH_FREE[store] && !e.takeout && e.time < LUNCH_TO
+  // 週・月の画面に出す、枠ごとの組数（ランチをまとめるお店は「ランチ ○組」）
+  function countSlots(d) {
+    const one = (s) => ({ time: s.time, label: s.time.replace(/:00$/, '時'), groups: s.groups })
+    if (!LUNCH_FREE[store]) return d.slots.map(one)
+    return [{ time: LUNCH_FROM, label: 'ランチ', groups: d.events.filter((e) => !e.cancelled && isLunch(e)).length }].concat(d.slots.filter((s) => s.time >= LUNCH_TO).map(one))
+  }
   const SNUG = { 帆立家: true } // 4名テーブルに5名（少し狭め）も入れられるお店
   const $ = (id) => document.getElementById(id)
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -533,7 +548,7 @@
   }
   function miniSlots(d) {
     if (d.closed) return '<span class="ms full">' + esc(d.note || 'ネット受付なし') + '</span>'
-    if (viewOnly) return d.slots.map((s) => '<span class="ms cnt' + (s.groups ? '' : ' zero') + '">' + s.time.replace(/:00$/, '時') + ' ' + s.groups + '組</span>').join('')
+    if (viewOnly) return countSlots(d).map((s) => '<span class="ms cnt' + (s.groups ? '' : ' zero') + '">' + s.label + ' ' + s.groups + '組</span>').join('')
     return d.slots.filter((s) => s.limit != null && (s.limit > 0 || s.groups)).map((s) => {
       const cls = s.left === 0 ? ' full' : s.left <= 1 ? ' few' : ''
       return '<span class="ms' + cls + '">' + s.time.replace(/:00$/, '時') + ' ' + (s.left === 0 ? '満席' : '残' + s.left) + '</span>'
@@ -560,7 +575,7 @@
       return '<button type="button" class="cell' + (d.date.slice(0, 7) !== ym ? ' out' : '') + (d.date === today ? ' today' : '') + (d.closed ? ' off' : '') + '" data-day="' + d.date + '">' +
         '<span class="dn' + wdClass(d.date) + '">' + Number(d.date.slice(8)) + '</span>' +
         (d.closed ? '<span class="minislots" style="margin:0"><span class="ms full">' + esc(d.note || '受付なし') + '</span></span>' : '') + lines +
-        '<div class="sc">' + d.slots.map((s) => s.groups ? '<div class="s' + slotCls(s.time) + '">' + s.time.replace(/:00$/, '時') + ' ' + s.groups + '組</div>' : '').join('') + '</div>' +
+        '<div class="sc">' + countSlots(d).map((s) => s.groups ? '<div class="s' + slotCls(s.time) + '">' + s.label + ' ' + s.groups + '組</div>' : '').join('') + '</div>' +
         (live.length ? '<div class="tot">' + live.length + '組<span class="p">・' + ppl + '名</span></div>' : '') +
         '</button>'
     }).join('') + '</div>'
@@ -571,10 +586,16 @@
     $('closed').hidden = !d.closed
     $('closed').textContent = d.note ? 'この日は' + d.note + 'の営業です（ネット予約は受けていません）' : 'この日はネット予約を受けていません'
     // 受け付けない時間も、予約が入っていてもいなくても「受付なし」として必ず出す（電話で入れることがあるので、時間があることを見せる）
-    $('slots').innerHTML = d.slots.map((s) => {
+    const lunchOn = !!LUNCH_FREE[store]
+    const lunch = lunchOn ? d.events.filter((e) => !e.cancelled && isLunch(e)) : []
+    // ランチをまとめるお店：上に「ランチ」（予約がなければ「なし」だけ）、下に「ディナー」
+    const lunchHtml = !lunchOn ? '' : '<div class="sechead">ランチ<small>' + LUNCH_FROM + '〜' + LUNCH_TO + '</small></div>' +
+      (lunch.length ? '<div class="slot noon wide"><div class="sum">予約：' + lunch.length + '組' + (viewOnly ? '・' + lunch.reduce((n, e) => n + (e.people || 2), 0) + '名' : '') + '</div>' + (viewOnly ? '' : '<div class="pills">' + lunch.map((e) => pillHtml(d, e, true)).join('') + '</div>') + '</div>' : '<div class="secnone">なし</div>') +
+      '<div class="sechead">ディナー</div>'
+    $('slots').innerHTML = lunchHtml + d.slots.filter((s) => !lunchOn || s.time >= LUNCH_TO).map((s) => {
       if (viewOnly) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left"><b>' + s.groups + '</b> 組</div><div class="sum">' + s.people + '名</div></div>'
-      if (s.limit === 0) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">受付なし</div><div class="sum">予約：' + s.groups + '組</div></div>'
-      if (s.limit == null) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">上限なし</div><div class="sum">予約：' + s.groups + '組</div></div>'
+      if (s.limit === 0) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">受付なし</div><div class="sum">予約：' + s.groups + '組</div>' + pillsHtml(d, s) + '</div>'
+      if (s.limit == null) return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div><div class="left">上限なし</div><div class="sum">予約：' + s.groups + '組</div>' + pillsHtml(d, s) + '</div>'
       const used = s.limit - s.left
       const cls = s.left === 0 ? 'full' : s.left <= 1 ? 'few' : ''
       return '<div class="slot ' + slotCls(s.time) + '"><div class="t">' + s.time + '</div>' +
@@ -583,9 +604,10 @@
         '<div class="sum">予約：' + s.groups + '組</div>' + pillsHtml(d, s) + '</div>'
     }).join('')
     const groups = {}
-    d.events.forEach((e) => { (groups[e.slot] = groups[e.slot] || []).push(e) })
-    const keys = Object.keys(groups).sort()
-    $('list').innerHTML = keys.length ? '<div class="listbox"><div class="listhead">予約の一覧</div>' + keys.map((k) => '<div class="group"><h3><span>' + k + (k === TAKEOUT ? '' : (SLOTS[store] || []).indexOf(k) >= 0 ? ' の枠' : '（枠の外）') + '</span>' + groupSum(groups[k]) + '</h3>' + groups[k].map(rsvHtml).join('') + '</div>').join('') + '</div>' : '<div class="empty">この日の予約はまだありません。</div>'
+    const LUNCH = 'ランチ'
+    d.events.forEach((e) => { const k = isLunch(e) ? LUNCH : e.slot; (groups[k] = groups[k] || []).push(e) })
+    const keys = Object.keys(groups).sort((a, b) => (a === LUNCH ? -1 : b === LUNCH ? 1 : a < b ? -1 : a > b ? 1 : 0))
+    $('list').innerHTML = keys.length ? '<div class="listbox"><div class="listhead">予約の一覧</div>' + keys.map((k) => '<div class="group"><h3><span>' + k + (k === TAKEOUT || k === LUNCH ? '' : (SLOTS[store] || []).indexOf(k) >= 0 ? ' の枠' : '（枠の外）') + '</span>' + groupSum(groups[k]) + '</h3>' + groups[k].map(rsvHtml).join('') + '</div>').join('') + '</div>' : '<div class="empty">この日の予約はまだありません。</div>'
   }
   // 枠の見出しの横に出す合計（○組・○名・○テーブル）
   function groupSum(list) {
@@ -601,14 +623,16 @@
     return '<div class="dots" aria-label="' + limit + '枠のうち' + used + '枠が埋まっています">' + h + '</div>'
   }
   // その枠に入っている予約を「○○様 3名 1テーブル」の形で並べる
-  function pillsHtml(d, s) {
+  // 枠の中に出す予約の札（withTime … 時間も出す。ランチをまとめたときに使う）
+  function pillHtml(d, e, withTime) {
     const unit = TABLE_STORES[store] ? '席' : ''
-    return '<div class="pills">' + d.events.filter((e) => e.slot === s.time && !e.cancelled).map((e) => {
-      const n = e.tables || (unit && d.tableSize ? Math.ceil((e.people || 2) / d.tableSize) : 0)
-      // コースのあるお店は、来店（コースなし）か、どのコースかを一言で出す（満喫・よくばり・三昧・特選）
-      const kind = COURSES[store] && !e.takeout ? '<em class="' + (e.course ? 'co' : 'vi') + '">' + esc((courseOf(e.course) || {}).short || '来店') + '</em>' + (e.drink ? '<em class="dr">飲み放題</em>' : '') : ''
-      return '<div class="pill' + (e.net && !e.ack ? ' new' : '') + '"><b>' + esc(nameOf(e)) + '</b><span><i>' + (e.people ? e.people + '名' : '人数?') + (n && unit ? '<u>・</u></i><i>' + n + unit : '') + '</i>' + kind + '</span></div>'
-    }).join('') + '</div>'
+    const n = e.tables || (unit && d.tableSize ? Math.ceil((e.people || 2) / d.tableSize) : 0)
+    // コースのあるお店は、来店（コースなし）か、どのコースかを一言で出す（満喫・よくばり・三昧・特選）
+    const kind = COURSES[store] && !e.takeout ? '<em class="' + (e.course ? 'co' : 'vi') + '">' + esc((courseOf(e.course) || {}).short || '来店') + '</em>' + (e.drink ? '<em class="dr">飲み放題</em>' : '') : ''
+    return '<div class="pill' + (e.net && !e.ack ? ' new' : '') + '"><b>' + (withTime ? '<span class="tm">' + esc(e.time) + '</span>' : '') + esc(nameOf(e)) + '</b><span><i>' + (e.people ? e.people + '名' : '人数?') + (n && unit ? '<u>・</u></i><i>' + n + unit : '') + '</i>' + kind + '</span></div>'
+  }
+  function pillsHtml(d, s) {
+    return '<div class="pills">' + d.events.filter((e) => e.slot === s.time && !e.cancelled && !isLunch(e)).map((e) => pillHtml(d, e, false)).join('') + '</div>'
   }
   // テイクアウトの注文：一覧では枠とは別に「テイクアウト」としてまとめる。注文の中身は、予定の名前の「さま」のあと（例：並×2・上×1）
   const TAKEOUT = 'テイクアウト'
@@ -732,11 +756,15 @@
     // 枠の外の時間に入っている予約を編集するときは、その時間もボタンに出す（押しかえない限り、時間は動かない）
     // テイクアウトの注文は、席の枠とは関係がないので、時間は自分で入れる欄だけ出す
     const tk = !!(f.edit && f.edit.takeout)
-    const times = tk ? [] : (SLOTS[store] || []).slice()
-    const mine = !tk && f.edit && times.indexOf(f.edit.time) < 0 ? f.edit.time : ''
+    // ランチをまとめるお店は、ランチの決まった時間を出さず、「ランチ」を押して 11:00〜16:00 の間で時間を入れる
+    const lunchFree = !!LUNCH_FREE[store] && !tk
+    const times = tk ? [] : (SLOTS[store] || []).filter((t) => !lunchFree || t >= LUNCH_TO)
+    if (lunchFree) times.unshift('lunch')
+    const mine = !tk && f.edit && times.indexOf(f.edit.time) < 0 && !isLunch(f.edit) ? f.edit.time : ''
     if (mine) { times.push(mine); times.sort() }
     times.push('free')
-    chips('fTimes', times, f.free ? 'free' : f.time, (v) => {
+    chips('fTimes', times, f.free === 'lunch' ? 'lunch' : f.free ? 'free' : f.time, (v) => {
+      if (v === 'lunch') return 'ランチ<small class="cl">' + (f.free === 'lunch' && f.time ? f.time : LUNCH_FROM + '〜' + LUNCH_TO + ' 時間を入れる') + '</small>'
       if (v === 'free') return '時間指定<small class="cl">' + (f.free && f.time ? f.time : '自分で入れる') + '</small>'
       if (v === mine) return v + '<small class="cl">今の時間（' + (slotFor(v) ? slotFor(v) + 'の枠' : '枠の外') + '）</small>'
       const sl = f.day && f.day.slots.find((x) => x.time === v)
@@ -753,11 +781,13 @@
     if (f.free) {
       if ($('fFree').value !== f.time) $('fFree').value = f.time
       const s = f.time && slotFor(f.time)
-      $('fFreeHint').textContent = tk ? '受け取りの時間' : !f.time ? '時間を入れてください（例：18:00）' : s ? s + ' の枠から引きます' : 'どの枠からも引きません（枠の外の予約）'
+      $('fFree').min = f.free === 'lunch' ? LUNCH_FROM : ''; $('fFree').max = f.free === 'lunch' ? LUNCH_TO : ''
+      $('fFreeHint').textContent = f.free === 'lunch' ? (!f.time ? LUNCH_FROM + '〜' + LUNCH_TO + ' の間で、時間を入れてください（例：12:30）' : lunchOk(f.time) ? 'ランチの予約' : LUNCH_FROM + '〜' + LUNCH_TO + ' の間で入れてください') : tk ? '受け取りの時間' : !f.time ? '時間を入れてください（例：18:00）' : s ? s + ' の枠から引きます' : 'どの枠からも引きません（枠の外の予約）'
     }
   }
   // その時間が数えられる枠（枠の時間から、その枠にいる時間のあいだ。Code.gs の slotOf_ と同じ決まり）。なければ ''
   const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+  const lunchOk = (t) => t >= LUNCH_FROM && t < LUNCH_TO
   function slotFor(time) {
     let hit = ''
     ;(SLOTS[store] || []).forEach((sTime) => {
@@ -772,7 +802,8 @@
   $('fTimes').onclick = (ev) => {
     const b = ev.target.closest('[data-v]'); if (!b) return
     $('fErr').textContent = ''
-    if (b.dataset.v === 'free') { if (!f.free) { f.free = true; f.time = '' } renderForm(); $('fFree').focus(); return }
+    if (b.dataset.v === 'lunch') { if (f.free !== 'lunch') { f.free = 'lunch'; f.time = '' } renderForm(); $('fFree').focus(); return }
+    if (b.dataset.v === 'free') { if (f.free === 'lunch') { f.free = false } if (!f.free) { f.free = true; f.time = '' } renderForm(); $('fFree').focus(); return }
     f.free = false; f.time = b.dataset.v; renderForm()
   }
   $('fFree').oninput = $('fFree').onchange = () => { const v = $('fFree').value; f.time = /^\d{2}:\d{2}/.test(v) ? v.slice(0, 5) : ''; $('fErr').textContent = ''; renderForm() }
@@ -800,7 +831,7 @@
   }
   function openEdit(e) {
     formMode(e)
-    f.time = e.time; f.tables = e.tables || 0; f.free = !!e.takeout; f.course = e.course || ''; f.drink = !!e.drink
+    f.time = e.time; f.tables = e.tables || 0; f.free = e.takeout ? true : isLunch(e) ? 'lunch' : false; f.course = e.course || ''; f.drink = !!e.drink
     $('fDate').value = e.date; setParty(e.people, e.kids); $('fName').value = nameOf(e).replace(/様$/, ''); $('fPhone').value = e.phone || ''; const n = splitNote(e.note); $('fNote').value = n.text; setKoagari(n.on); $('fErr').textContent = ''
     $('dlg').showModal(); loadFormDay()
   }
@@ -824,7 +855,8 @@
     if (!form.date) { $('fErr').textContent = '日にちを選んでください'; return }
     const tk = !!(f.edit && f.edit.takeout)
     if (!form.people && !tk) { $('fErr').textContent = '人数を選んでください'; return }
-    if (!form.time) { $('fErr').textContent = '時間を選んでください'; return }
+    if (!form.time) { $('fErr').textContent = f.free === 'lunch' ? 'ランチの時間を入れてください' : '時間を選んでください'; return }
+    if (f.free === 'lunch' && !lunchOk(form.time)) { $('fErr').textContent = 'ランチは ' + LUNCH_FROM + '〜' + LUNCH_TO + ' の間で入れてください'; return }
     if (!form.name && !(f.edit && !f.edit.src)) { $('fErr').textContent = 'お名前を入れてください'; return }
     // 空きが足りないときは、念のため確かめる（お店の判断で入れることもあるので、止めはしない）
     const fd = f.day && f.day.date === form.date ? f.day : days[form.date]
