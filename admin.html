@@ -100,9 +100,9 @@
   .tag.net { background: #e7f1fb; color: #1d4f86; }
   .tag.tel { background: #efeae2; color: var(--sub); }
   .tag.new { background: var(--new); color: #fff; }
-  .tag.plan { background: #fbe9e2; color: #8a3a22; } .tag.drink { background: #e3f3e6; color: #1f6a35; }
+  .tag.plan { background: #fbe9e2; color: #8a3a22; } .tag.visit { background: #e9e6df; color: var(--sub); } .tag.drink { background: #e3f3e6; color: #1f6a35; }
   .rsv .acts .tag { align-self: center; margin-left: 0; font-size: 13px; padding: 4px 10px; }
-  .rsv .acts .tag, .rsv .name .tag.plan, .rsv .name .tag.drink { white-space: nowrap; }
+  .rsv .acts .tag, .rsv .name .tag.plan, .rsv .name .tag.visit, .rsv .name .tag.drink { white-space: nowrap; }
   .rsv .acts .tag { display: none; }
   .tag.warn { background: #fdf1d8; color: var(--warn); }
   .rsv a { color: inherit; }
@@ -244,7 +244,7 @@
     .rsv .detail { grid-column: 1 / -1; grid-row: 2; font-size: 14px; }
     .rsv .acts { grid-row: 3; grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
     /* スマホ：コースと飲み放題は、編集ボタンの横に出す */
-    .rsv .acts .tag { display: inline-block; } .rsv .name .tag.plan, .rsv .name .tag.drink { display: none; }
+    .rsv .acts .tag { display: inline-block; } .rsv .name .tag.plan, .rsv .name .tag.visit, .rsv .name .tag.drink { display: none; }
     /* 週：1日ずつ縦に並べる */
     .cols { grid-template-columns: 1fr !important; gap: 8px; }
     .colhead { font-size: 16px; }
@@ -662,7 +662,7 @@
     ].filter(Boolean).join('　')
     // コースと飲み放題の札（スマホは編集ボタンの横、広い画面はお名前の横）
     const c = courseOf(e.course)
-    const plan = e.takeout ? '' : (c ? '<span class="tag plan">' + esc(c.name) + '</span>' : '') + (e.drink ? '<span class="tag drink">飲み放題あり</span>' : '')
+    const plan = e.takeout || !COURSES[store] ? '' : (c ? '<span class="tag plan">' + esc(c.name) + '</span>' : '<span class="tag visit">来店</span>') + (e.drink ? '<span class="tag drink">飲み放題あり</span>' : '')
     return '<div class="rsv' + (e.cancelled ? ' cancelled' : '') + '"><div class="time">' + esc(e.time) + '</div>' +
       '<div class="name">' + esc(nameOf(e)) + tags + (e.cancelled ? '<span class="tag tel">キャンセル</span>' : '') + plan + '</div>' +
       '<div class="acts">' + (e.cancelled || viewOnly ? '' : '<button class="btn small" data-edit="' + esc(e.id) + '">編集</button>') + plan + '</div>' +
