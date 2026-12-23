@@ -74,6 +74,8 @@
   .must { color: #b3261e; font-weight: 700; font-size: 12px; margin-left: 4px; }
   .req { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: #fff4d6; border: 1px solid #e6c873; color: var(--ink); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; } .req b { display: inline-block; font-size: 12px; background: #b7791f; color: #fff; border-radius: 6px; padding: 1px 8px; margin-right: 8px; vertical-align: 1px; }
   #fReq { margin: 0 0 10px; }
+  .oname { font-size: 13px; font-weight: 400; color: var(--sub); margin-left: 6px; overflow-wrap: anywhere; } .news-row .what b .oname { font-size: 13px; }
+  #fOname { color: var(--ink); }
   .req .orig { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--sub); }
   .news-row .what .req { font-size: 15px; font-weight: 400; } .news-row .what .req b { font-size: 12px; } /* 新着の「ご要望」は、一覧と同じ大きさ */
   .made { margin: 4px 0 10px; padding: 9px 12px; border-radius: 10px; background: #f1efe9; color: var(--sub); font-size: 14px; }
@@ -324,6 +326,7 @@
     <button type="button" class="fclose" id="fClose" aria-label="閉じる">×</button>
     <h2 id="fTitle">電話予約を入れる</h2>
     <div class="made" id="fMade" hidden></div>
+    <div class="made" id="fOname" hidden></div>
     <div class="req" id="fReq" hidden></div>
     <p class="fhint" id="fHint" hidden>ネット予約は、人数・日にち・時間・席を編集できます。お名前・電話番号・コースは、カレンダーで変更してください。</p>
     <div class="field"><label for="fName">お名前</label><input id="fName" autocomplete="off" placeholder="例：ヤマダ"></div>
@@ -458,7 +461,7 @@
       $('news').hidden = !list.length
       $('newsTitle').textContent = '🆕 新着のネット予約　' + list.length + '件'
       $('newsList').innerHTML = list.map((e) =>
-        '<div class="news-row"><div class="what"><b>' + fmt(e.date) + '　' + esc(e.time) + '　' + esc(nameOf(e)) + '　' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') + '</b>' +
+        '<div class="news-row"><div class="what"><b>' + fmt(e.date) + '　' + esc(e.time) + '　' + esc(nameOf(e)) + onameHtml(e) + '　' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') + '</b>' +
         '<div class="meta">' + esc(e.title.replace(/^【ネット予約】/, '')) + (e.phone ? '　☎ ' + esc(e.phone) : '') + '　（受付 ' + esc(e.created) + '）</div>' + reqHtml(e) + '</div>' +
         '<button class="btn small" data-go="' + e.date + '">この日を見る</button>' +
         '<button class="btn small primary" data-ack="' + esc(e.id) + '">確認した</button></div>').join('')
@@ -667,6 +670,8 @@
   // 外国語のご要望は、日本語の訳を大きく、原文を小さく下に出す（訳は機械の翻訳）
   const reqInner = (e) => '<b>ご要望</b>' + (e.requestJa ? esc(e.requestJa) + '<small class="orig">原文：' + esc(e.request) + '</small>' : esc(e.request))
   const reqHtml = (e) => (e.request ? '<div class="req">' + reqInner(e) + '</div>' : '')
+  // 外国語で名前を入れたお客さまの、入れたままの名前（カタカナの名前の横に小さく出す）
+  const onameHtml = (e) => (e.origName ? '<small class="oname">' + esc(e.origName) + '</small>' : '')
   function rsvHtml(e) {
     const tags = (e.takeout ? '<span class="tag net">テイクアウト</span>' : e.net ? '<span class="tag net">ネット</span>' : '<span class="tag tel">電話など</span>') +
       (e.net && !e.ack && !e.cancelled ? '<span class="tag new">新着</span>' : '') +
@@ -680,7 +685,7 @@
     const c = courseOf(e.course)
     const plan = e.takeout || !COURSES[store] ? '' : (c ? '<span class="tag plan">' + esc(c.name) + '</span>' : '<span class="tag visit">来店</span>') + (e.drink ? '<span class="tag drink">飲み放題あり</span>' : '')
     return '<div class="rsv' + (e.cancelled ? ' cancelled' : '') + '"><div class="time">' + esc(e.time) + '</div>' +
-      '<div class="name">' + esc(nameOf(e)) + tags + (e.cancelled ? '<span class="tag tel">キャンセル</span>' : '') + plan + '</div>' +
+      '<div class="name">' + esc(nameOf(e)) + onameHtml(e) + tags + (e.cancelled ? '<span class="tag tel">キャンセル</span>' : '') + plan + '</div>' +
       '<div class="acts">' + (e.cancelled || viewOnly ? '' : '<button class="btn small" data-edit="' + esc(e.id) + '">編集</button>') + plan + '</div>' +
       '<div class="detail">' + detail + reqHtml(e) + '</div></div>'
   }
@@ -855,6 +860,7 @@
     // 新しく入れるときは必須。前から入っている予約で担当者がわからないもの（手書きメモから入れた分など）は、空のままでも直せる
     $('fStaffMust').hidden = !!e && !e.staff
     // 編集のとき：いつ入力された予約か
+    $('fOname').hidden = !e || !e.origName; $('fOname').textContent = e && e.origName ? 'お名前（入力のまま）：' + e.origName : ''
     $('fReq').hidden = !e || !e.request; $('fReq').innerHTML = e && e.request ? reqInner(e) : ''
     $('fMade').hidden = !e || !e.createdAt
     if (e && e.createdAt) { const m = e.createdAt.match(/^(\d+)\/(\d+)\/(\d+) (\d+:\d+)$/); $('fMade').textContent = 'この予約は、' + (m ? m[1] + '年' + Number(m[2]) + '月' + Number(m[3]) + '日 ' + m[4] : e.createdAt) + ' に入力された予約です。' + (e.net ? '（ネット予約）' : '') }
