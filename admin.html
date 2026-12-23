@@ -74,6 +74,7 @@
   .must { color: #b3261e; font-weight: 700; font-size: 12px; margin-left: 4px; }
   .req { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: #fff4d6; border: 1px solid #e6c873; color: var(--ink); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; } .req b { display: inline-block; font-size: 12px; background: #b7791f; color: #fff; border-radius: 6px; padding: 1px 8px; margin-right: 8px; vertical-align: 1px; }
   #fReq { margin: 0 0 10px; }
+  .req .orig { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--sub); }
   .news-row .what .req { font-size: 15px; font-weight: 400; } .news-row .what .req b { font-size: 12px; } /* 新着の「ご要望」は、一覧と同じ大きさ */
   .made { margin: 4px 0 10px; padding: 9px 12px; border-radius: 10px; background: #f1efe9; color: var(--sub); font-size: 14px; }
   .pills { display: grid; gap: 6px; margin-top: 10px; }
@@ -663,7 +664,9 @@
     return t.replace(/[0-9０-９]+\s*(名|人)(様)?/, ' ').replace(/[（(]子\s*[0-9０-９]+[）)]/, ' ').replace(/[0-9０-９]+\s*(テーブル|卓|席)/, ' ').replace(/\+?\d[\d-]{8,}\d/g, ' ').replace(/[\s　]+/g, ' ').trim()
   }
   // ネット予約でお客さまが書いた「ご要望」。目立つように、1行使って出す
-  const reqHtml = (e) => (e.request ? '<div class="req"><b>ご要望</b>' + esc(e.request) + '</div>' : '')
+  // 外国語のご要望は、日本語の訳を大きく、原文を小さく下に出す（訳は機械の翻訳）
+  const reqInner = (e) => '<b>ご要望</b>' + (e.requestJa ? esc(e.requestJa) + '<small class="orig">原文：' + esc(e.request) + '</small>' : esc(e.request))
+  const reqHtml = (e) => (e.request ? '<div class="req">' + reqInner(e) + '</div>' : '')
   function rsvHtml(e) {
     const tags = (e.takeout ? '<span class="tag net">テイクアウト</span>' : e.net ? '<span class="tag net">ネット</span>' : '<span class="tag tel">電話など</span>') +
       (e.net && !e.ack && !e.cancelled ? '<span class="tag new">新着</span>' : '') +
@@ -852,7 +855,7 @@
     // 新しく入れるときは必須。前から入っている予約で担当者がわからないもの（手書きメモから入れた分など）は、空のままでも直せる
     $('fStaffMust').hidden = !!e && !e.staff
     // 編集のとき：いつ入力された予約か
-    $('fReq').hidden = !e || !e.request; $('fReq').innerHTML = e && e.request ? '<b>ご要望</b>' + esc(e.request) : ''
+    $('fReq').hidden = !e || !e.request; $('fReq').innerHTML = e && e.request ? reqInner(e) : ''
     $('fMade').hidden = !e || !e.createdAt
     if (e && e.createdAt) { const m = e.createdAt.match(/^(\d+)\/(\d+)\/(\d+) (\d+:\d+)$/); $('fMade').textContent = 'この予約は、' + (m ? m[1] + '年' + Number(m[2]) + '月' + Number(m[3]) + '日 ' + m[4] : e.createdAt) + ' に入力された予約です。' + (e.net ? '（ネット予約）' : '') }
   }
