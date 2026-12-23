@@ -94,11 +94,13 @@
 
   .btn { display: block; width: 100%; font: inherit; font-size: 17px; font-weight: 600; letter-spacing: .2em; padding: 18px; border: 0; border-radius: 2px; background: var(--paper); color: var(--ink); cursor: pointer; transition: opacity .2s; }
   .btn:disabled { opacity: .3; cursor: not-allowed; }
+  /* 確認画面：「この内容で予約する」は赤に白い字、「戻って修正する」は、ほかの画面の進むボタンと同じ色 */
+  .btn.go { background: #c5281c; color: #fff; }
+  .btn.second { margin-top: 10px; }
   .missing { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fbe9e4; color: #8a2f1c; font-size: 14px; line-height: 1.7; }
   .missing b { display: block; margin-bottom: 2px; }
   .missing ul { margin: 0; padding-left: 1.2em; }
   .need { outline: 2px solid #c8553d; outline-offset: 3px; border-radius: 6px; }
-  .btn.ghost { background: transparent; color: var(--on-bg); border: 1px solid var(--on-bg-line); font-weight: 500; margin-top: 10px; }
   .error { color: #f3a48f; font-size: 14px; margin: 10px 0 0; min-height: 1em; text-align: center; }
   .telrow { display: flex; gap: 8px; }
   .telrow select { flex: none; width: 118px; padding-left: 10px; padding-right: 22px; text-overflow: ellipsis; }
@@ -372,8 +374,8 @@
       <dl id="summary"></dl>
     </div>
     <div class="card"><div class="policy" id="policy2"></div></div>
-    <button class="btn" id="submit" type="button" data-t="submit">この内容で予約する</button>
-    <button class="btn ghost" id="back" type="button" data-t="back">戻って修正する</button>
+    <button class="btn go" id="submit" type="button" data-t="submit">この内容で予約する</button>
+    <button class="btn second" id="back" type="button" data-t="back">戻って修正する</button>
     <p class="error" id="submitErr"></p>
   </section>
 
