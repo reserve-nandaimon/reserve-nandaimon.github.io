@@ -256,6 +256,9 @@
     .cell .sc .seve { background: #dcebfb; color: #1d4f86; }
     .row2 { grid-template-columns: 1fr; gap: 0; }
     .row2.keep { grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* 大人とお子さまの欄：見出しは1行に収め（年れいの字を少し小さく）、もし折り返しても選ぶ欄の高さがそろうよう下でそろえる */
+    .row2.keep { align-items: end; }
+    .row2.keep label { white-space: nowrap; letter-spacing: -.02em; } .row2.keep label small { font-size: 10px; margin-left: 0; letter-spacing: -.04em; }
     .form { padding: 16px; }
     .chip { min-width: 56px; padding: 8px 10px; }
   }
