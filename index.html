@@ -78,6 +78,7 @@
   .cal-day:disabled { color: var(--faint); cursor: not-allowed; text-decoration: line-through; text-decoration-color: var(--line); }
   .walkin { font-size: 13px; line-height: 1.7; margin: 14px 0 0; padding: 14px 14px; border-radius: 10px; background: #f3efe6; color: var(--ink, #333); }
   .walkin .nb { display: inline-block; }
+  #courseRuleNote { white-space: pre-line; }
   .walkin.stay b { font-size: 15px; }
   .walkin b { font-weight: 700; font-size: 17px; line-height: 1.6; display: inline-block; padding: 2px 0; }
   .cal-picked { font-size: 13px; margin: 10px 2px 0; color: var(--sub); }
@@ -435,7 +436,7 @@
       plan: 'ご予約の内容', planSeat: '席のみ予約', planCourse: 'コース予約', courseNote: 'コースは大人の人数分をご用意します。お子さまのお料理は、当日お店でご注文ください。',
       yen: (n) => n.toLocaleString('ja-JP') + '円', perPerson: '1名さま・税込', kPlan: 'ご予約', seatOnly: '席のみ',
       courseLine: (name, price, n) => name + '（' + price + ' × 大人' + n + '名さま・税込）',
-      courseRule: (r) => [r.minPeople ? '大人' + r.minPeople + '名さまから' : '', r.daysBefore ? (r.daysBefore === 1 ? '前日' : r.daysBefore + '日前') + 'まで' : ''].filter(Boolean).join('・'),
+      courseRule: (r) => [r.minPeople ? '大人' + r.minPeople + '名さまから' : '', r.daysBefore ? (r.daysBefore === 1 ? '前日' : r.daysBefore + '日前') + 'まで' : ''].filter(Boolean).join('\n'), // 「大人2名さまから」で改行する
       courseNoPeople: (n) => 'コースは大人' + n + '名さまからです。', courseNoDate: (d) => 'コースのご予約は' + (d === 1 ? '前日' : d + '日前') + 'までです。この日は席のみ承ります。',
       drinkTag: 'おすすめ', drinkTitle: (m) => '飲み放題 ' + m + '分', drinkPer: '大人1名さま・税込', drinkLO: (n) => 'ラストオーダーは終了の' + n + '分前',
       drinkAdd: 'タップして追加', drinkAdded: '追加しました', withDrink: (m) => '＋飲み放題' + m + '分',
@@ -822,7 +823,7 @@
     ]
   const BUILTIN = {
     stores: [
-      { name: '南大門', label: '焼肉 南大門 新町店', en: 'Yakiniku Nandaimon Shinmachi', maxPartySize: 8, closedWeekdays: [], closedDates: ['2027-01-06'], phone: '017-777-2377', courses: NANDAIMON_COURSES, courseRule: { minPeople: 2, daysBefore: 1 }, drink: { price: 2200, minutes: 100, lastOrder: 20 }, tableSize: 4, busyTableSize: 5, busyWeekdays: [5, 6, 0], busyDates: ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'], snugChoice: false, seatLimit: { from: '00:00', minutes: 120, lastOrder: 90 }, minDaysAhead: 1, cutoffTime: '22:00', kidsAge: 'under4th', seatTypes: [], takeout: null },
+      { name: '南大門', label: '焼肉 南大門 新町店', en: 'Yakiniku Nandaimon Shinmachi', sub: 'Yakiniku Nandaimon', walkIn: true, maxPartySize: 8, closedWeekdays: [], closedDates: ['2027-01-06'], phone: '017-777-2377', courses: NANDAIMON_COURSES, courseRule: { minPeople: 2, daysBefore: 1 }, drink: { price: 2200, minutes: 100, lastOrder: 20 }, tableSize: 4, busyTableSize: 5, busyWeekdays: [5, 6, 0], busyDates: ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'], snugChoice: false, seatLimit: { from: '00:00', minutes: 120, lastOrder: 90 }, minDaysAhead: 1, cutoffTime: '22:00', kidsAge: 'under4th', seatTypes: [], takeout: null },
       { name: '帆立家', label: '青森 帆立家', en: 'Aomori Hotateya', maxPartySize: 8, closedWeekdays: [], closedDates: ['2027-01-07'], phone: '017-757-9255', courses: [], courseRule: null, drink: null, tableSize: 4, busyTableSize: 0, busyWeekdays: [], busyDates: [], snugChoice: true, walkIn: true, seatLimit: { from: '00:00', minutes: 120, lastOrder: 90 }, minDaysAhead: 1, cutoffTime: '23:00', kidsAge: 'preschool', seatTypes: [], takeout: null },
       { name: '柿源', label: 'うなぎの柿源', en: 'Unagi Kakigen', maxPartySize: 8, closedWeekdays: [], closedDates: ['2027-01-05'], phone: '017-763-0015', courses: [], courseRule: null, drink: null, tableSize: 6, busyTableSize: 0, busyWeekdays: [], busyDates: [], snugChoice: false, seatLimit: { from: '00:00', minutes: 120, lastOrder: 90 }, minDaysAhead: 1, cutoffTime: '', kidsAge: '', seatTypes: [{ max: 1, ja: 'カウンター', en: 'Counter', 'zh-Hans': '吧台座位', 'zh-Hant': '吧台座位' }, { max: 2, ja: '2名席', en: 'Table for 2', 'zh-Hans': '2人桌', 'zh-Hant': '2人桌' }, { max: 4, ja: '4名席', en: 'Table for 4', 'zh-Hans': '4人桌', 'zh-Hant': '4人桌' }, { max: 6, perSlot: 2, ja: '6名席', en: 'Table for 6', 'zh-Hans': '6人桌', 'zh-Hant': '6人桌' }],
         // うな重のテイクアウト（Code.gs の takeout と同じにしておく。2026-12-21 にお店から：10時〜20時・税込の金額・10個以上は2日前まで）
@@ -880,7 +881,7 @@
     // はじめの言語えらび：お店の名前を日本語と英語で出しておく
     // お店が決まっているときは「店名（改行）ご予約」
     $('pickName').innerHTML = fixedStore ? esc(fixedStore.label || fixedStore.name) + '<br>ご予約' : 'ご予約'
-    $('pickSub').textContent = fixedStore && fixedStore.en ? fixedStore.en + ' Reservation' : 'Reservation'; $('pickSub').hidden = !!fixedStore && !fixedStore.en
+    $('pickSub').textContent = fixedStore && fixedStore.sub ? fixedStore.sub : fixedStore && fixedStore.en ? fixedStore.en + ' Reservation' : 'Reservation'; $('pickSub').hidden = !!fixedStore && !fixedStore.en
     if (params.lang) document.body.classList.remove('picking')
     maybeChoose()
   }
