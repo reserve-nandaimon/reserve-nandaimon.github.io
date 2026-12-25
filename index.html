@@ -292,10 +292,10 @@
       <div class="step"><span data-t="mineTitle">ご予約の変更・キャンセル</span></div>
       <div id="mineFind">
         <p class="note" data-t="mineLead">ご予約の時に入力した電話番号を入れてください。</p>
-        <label for="mPhone"><span data-t="phone">電話番号</span></label>
+        <label for="mPhone"><span data-t="phone">電話番号</span><span class="opt" data-t="noHyphen">ハイフンなし</span></label>
         <div class="telrow">
           <select id="mDial" aria-label="Country code" hidden></select>
-          <input id="mPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例）090-1234-5678">
+          <input id="mPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例）09012345678">
         </div>
         <label class="check small"><input type="checkbox" id="mAbroad"><span data-t="abroad">日本国外のお客様（海外の電話番号）</span></label>
         <div class="field-error" id="mineErr"></div>
@@ -394,10 +394,10 @@
       <label for="name"><span data-t="name">お名前</span><span class="req" data-t="req">必須</span></label>
       <input id="name" autocomplete="name" placeholder="例）ヤマダ" maxlength="50">
       <div class="field-error" id="nameErr"></div>
-      <label for="phone"><span data-t="phone">電話番号</span><span class="req" data-t="req">必須</span></label>
+      <label for="phone"><span data-t="phone">電話番号</span><span class="req" data-t="req">必須</span><span class="opt" data-t="noHyphen">ハイフンなし</span></label>
       <div class="telrow">
         <select id="dial" aria-label="Country code" hidden></select>
-        <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例）090-1234-5678">
+        <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例）09012345678">
       </div>
       <label class="check small"><input type="checkbox" id="abroad"><span data-t="abroad">日本国外のお客様（海外の電話番号）</span></label>
       <div class="field-error" id="phoneErr"></div>
@@ -458,8 +458,9 @@
       stStore: '店舗', stWhen: '人数・日にち・時間', stContact: 'ご連絡先', stCancel: 'キャンセルについて',
       date: '日にち', time: '時間', people: '人数', name: 'お名前（カタカナ）', phone: '電話番号', email: 'メールアドレス', note: 'ご要望',
       noteOpt: '任意（アレルギー・お子さま連れ など）', req: '必須',
-      phNamePh: '例）ヤマダ', phPhone: '例）090-1234-5678', phAbroad: '例）1012345678', abroad: '日本国外のお客様（海外の電話番号）', dialPick: '国・地域', dialOther: 'その他', badDial: '国・地域の番号をお選びください', badAbroad: '電話番号をご確認ください（国の番号のあとの番号を、数字でご入力ください）', phEmail: '例）taro@example.com',
+      phNamePh: '例）ヤマダ', phPhone: '例）09012345678', phAbroad: '例）1012345678', abroad: '日本国外のお客様（海外の電話番号）', dialPick: '国・地域', dialOther: 'その他', badDial: '国・地域の番号をお選びください', badAbroad: '電話番号をご確認ください（国の番号のあとの番号を、数字でご入力ください）', phEmail: '例）taro@example.com',
       agree: '上記を確認しました', toConfirm: '確認画面へ', confirmTitle: 'ご予約内容の確認',
+      noHyphen: 'ハイフンなし',
       mineOpen: 'ご予約の変更・キャンセルはこちら', mineTitle: 'ご予約の変更・キャンセル', mineLead: 'ご予約の時に入力した電話番号を入れてください。', mineSearch: '予約をさがす', mineBack: '予約の画面にもどる', mineNone: 'この電話番号のご予約は見つかりませんでした。番号をお確かめいただくか、お電話でお問い合わせください。', mineFound: 'ご予約が見つかりました。', mineChange: '日時・人数を変更する', mineCancel: 'キャンセルする', mineAsk: 'このご予約をキャンセルします。よろしいですか？', mineYes: 'キャンセルする', mineNo: 'やめる', mineNow: '今のご予約', mineTo: '変更後の内容を選んでください。', mineSubmit: 'この内容に変更する', mineEditBack: 'もどる', mineChanged: 'ご予約を変更しました', mineCancelled: 'ご予約をキャンセルしました', mineChangedNote: 'ご来店を心よりお待ちしております。', mineCancelledNote: 'またのご利用をお待ちしております。', minePickTime: '時間をお選びください。', mineOther: 'ほかの電話番号でさがす', mineNeedPhone: '電話番号を入れてください。',
       submit: 'この内容で予約する', sending: '送信しています…', back: '戻って修正する',
       doneTitle: 'ご予約を承りました', doneThanks: 'ご来店を心よりお待ちしております',
@@ -480,7 +481,7 @@
       walkIn: 'ネットのご予約が満席の時間でも、<br><b><span class="nb">直接ご来店いただければ</span><span class="nb">ご入店可能でございます。</span></b><br>混み合っている場合は、お待ちいただくことがございます。',
       sPast: '受付終了', sFull: '満席', sNo: '空きなし', sFew: '残りわずか', sOk: '空席あり',
       noSeat: (t, n) => t + ' は ' + n + '名さまのお席がご用意できません。別の時間をお選びください。',
-      badName: 'お名前はカタカナでご入力ください（例：ヤマダ）', missHead: 'まだ入力されていない項目があります', missAgree: 'キャンセルについての確認（チェック）', missStore: '店舗', badPhone: '電話番号をご確認ください（例：090-1234-5678）', badEmail: 'メールアドレスをご確認ください',
+      badName: 'お名前はカタカナでご入力ください（例：ヤマダ）', missHead: 'まだ入力されていない項目があります', missAgree: 'キャンセルについての確認（チェック）', missStore: '店舗', badPhone: '電話番号をご確認ください（例：09012345678）', badEmail: 'メールアドレスをご確認ください',
       kStore: '店舗', kWhen: '日時', kPeople: '人数', kName: 'お名前', kPhone: '電話番号', kEmail: 'メール', kNote: 'ご要望',
       loadErr: '読み込めませんでした：', netErr: '通信できませんでした。電波のよい所でもう一度お試しください。',
       tel: 'お電話でのご予約・ご相談', sep: '　', toByPhone: 'お弁当（うな重）のテイクアウトは、お電話でご注文ください。',
@@ -502,8 +503,9 @@
       stStore: 'Restaurant', stWhen: 'Guests, Date & Time', stContact: 'Contact details', stCancel: 'Cancellation policy',
       date: 'Date', time: 'Time', people: 'Guests', name: 'Name', phone: 'Phone', email: 'Email', note: 'Requests',
       noteOpt: 'Optional (allergies, children, etc.)', req: 'Required',
-      phNamePh: 'e.g. John Smith', phPhone: 'e.g. 090-1234-5678', phAbroad: 'e.g. 5551234567', abroad: 'My phone number is from outside Japan', dialPick: 'Country', dialOther: 'Other', badDial: 'Please choose your country code', badAbroad: 'Please check the phone number (digits only, after the country code)', phEmail: 'e.g. name@example.com',
+      phNamePh: 'e.g. John Smith', phPhone: 'e.g. 09012345678', phAbroad: 'e.g. 5551234567', abroad: 'My phone number is from outside Japan', dialPick: 'Country', dialOther: 'Other', badDial: 'Please choose your country code', badAbroad: 'Please check the phone number (digits only, after the country code)', phEmail: 'e.g. name@example.com',
       agree: 'I have read and agree to the above', toConfirm: 'Review reservation', confirmTitle: 'Please review your reservation',
+      noHyphen: 'No hyphens',
       mineOpen: 'Change or cancel a reservation', mineTitle: 'Change or cancel a reservation', mineLead: 'Enter the phone number you used when booking.', mineSearch: 'Find my reservation', mineBack: 'Back to booking', mineNone: 'We could not find a reservation for this phone number. Please check the number or call us.', mineFound: 'We found your reservation.', mineChange: 'Change date, time or guests', mineCancel: 'Cancel reservation', mineAsk: 'This reservation will be cancelled. Are you sure?', mineYes: 'Yes, cancel it', mineNo: 'Keep it', mineNow: 'Current reservation', mineTo: 'Choose the new details.', mineSubmit: 'Confirm change', mineEditBack: 'Back', mineChanged: 'Your reservation has been changed', mineCancelled: 'Your reservation has been cancelled', mineChangedNote: 'We look forward to welcoming you.', mineCancelledNote: 'We hope to see you another time.', minePickTime: 'Please choose a time.', mineOther: 'Search with another number', mineNeedPhone: 'Please enter your phone number.',
       submit: 'Confirm reservation', sending: 'Sending…', back: 'Go back and edit',
       doneTitle: 'Your reservation is confirmed', doneThanks: 'We look forward to welcoming you',
@@ -546,8 +548,9 @@
       stStore: '店铺', stWhen: '人数・日期・时间', stContact: '联系方式', stCancel: '关于取消',
       date: '日期', time: '时间', people: '人数', name: '姓名', phone: '电话号码', email: '电子邮箱', note: '备注',
       noteOpt: '选填（过敏、带儿童等）', req: '必填',
-      phNamePh: '例：王小明', phPhone: '例：090-1234-5678', phAbroad: '例：13800000000', abroad: '日本以外的电话号码', dialPick: '国家/地区', dialOther: '其他', badDial: '请选择国家/地区代码', badAbroad: '请确认电话号码（请在国家代码之后输入数字）', phEmail: '例：name@example.com',
+      phNamePh: '例：王小明', phPhone: '例：09012345678', phAbroad: '例：13800000000', abroad: '日本以外的电话号码', dialPick: '国家/地区', dialOther: '其他', badDial: '请选择国家/地区代码', badAbroad: '请确认电话号码（请在国家代码之后输入数字）', phEmail: '例：name@example.com',
       agree: '我已确认上述内容', toConfirm: '确认预约内容', confirmTitle: '请确认预约内容',
+      noHyphen: '无需连字符',
       mineOpen: '更改或取消预约', mineTitle: '更改或取消预约', mineLead: '请输入预约时填写的电话号码。', mineSearch: '查询预约', mineBack: '返回预约页面', mineNone: '未找到该电话号码的预约。请确认号码，或致电咨询。', mineFound: '已找到您的预约。', mineChange: '更改日期・时间・人数', mineCancel: '取消预约', mineAsk: '将取消此预约，确定吗？', mineYes: '确定取消', mineNo: '不取消', mineNow: '当前预约', mineTo: '请选择更改后的内容。', mineSubmit: '确认更改', mineEditBack: '返回', mineChanged: '预约已更改', mineCancelled: '预约已取消', mineChangedNote: '期待您的光临。', mineCancelledNote: '期待您下次光临。', minePickTime: '请选择时间。', mineOther: '用其他号码查询', mineNeedPhone: '请输入电话号码。',
       submit: '确认预约', sending: '正在提交…', back: '返回修改',
       doneTitle: '预约成功', doneThanks: '期待您的光临',
@@ -590,8 +593,9 @@
       stStore: '店鋪', stWhen: '人數・日期・時間', stContact: '聯絡方式', stCancel: '關於取消',
       date: '日期', time: '時間', people: '人數', name: '姓名', phone: '電話號碼', email: '電子郵件', note: '備註',
       noteOpt: '選填（過敏、帶兒童等）', req: '必填',
-      phNamePh: '例：王小明', phPhone: '例：090-1234-5678', phAbroad: '例：912345678', abroad: '日本以外的電話號碼', dialPick: '國家/地區', dialOther: '其他', badDial: '請選擇國家/地區代碼', badAbroad: '請確認電話號碼（請在國碼之後輸入數字）', phEmail: '例：name@example.com',
+      phNamePh: '例：王小明', phPhone: '例：09012345678', phAbroad: '例：912345678', abroad: '日本以外的電話號碼', dialPick: '國家/地區', dialOther: '其他', badDial: '請選擇國家/地區代碼', badAbroad: '請確認電話號碼（請在國碼之後輸入數字）', phEmail: '例：name@example.com',
       agree: '我已確認上述內容', toConfirm: '確認預約內容', confirmTitle: '請確認預約內容',
+      noHyphen: '不需連字號',
       mineOpen: '更改或取消預約', mineTitle: '更改或取消預約', mineLead: '請輸入預約時填寫的電話號碼。', mineSearch: '查詢預約', mineBack: '返回預約頁面', mineNone: '找不到該電話號碼的預約。請確認號碼，或來電洽詢。', mineFound: '已找到您的預約。', mineChange: '更改日期・時間・人數', mineCancel: '取消預約', mineAsk: '將取消此預約，確定嗎？', mineYes: '確定取消', mineNo: '不取消', mineNow: '目前的預約', mineTo: '請選擇更改後的內容。', mineSubmit: '確認更改', mineEditBack: '返回', mineChanged: '預約已更改', mineCancelled: '預約已取消', mineChangedNote: '期待您的光臨。', mineCancelledNote: '期待您下次光臨。', minePickTime: '請選擇時間。', mineOther: '用其他號碼查詢', mineNeedPhone: '請輸入電話號碼。',
       submit: '確認預約', sending: '正在送出…', back: '返回修改',
       doneTitle: '預約成功', doneThanks: '期待您的光臨',
@@ -1370,6 +1374,15 @@
   }
   ;['name', 'phone', 'note'].forEach((id) => $(id).addEventListener('input', update))
   $('agree').addEventListener('change', update)
+  // 電話番号はハイフンなしで入れてもらう：ハイフン・空白・かっこは、打ったそばから取る（数字と、先頭の + だけ残す）
+  function phoneClean(el) {
+    const v = el.value.normalize('NFKC'); const c = (/^\s*\+/.test(v) ? '+' : '') + v.replace(/\D/g, '')
+    if (c !== el.value) el.value = c
+  }
+  ;['phone', 'mPhone'].forEach((id) => {
+    $(id).addEventListener('input', (ev) => { if (!ev.isComposing) phoneClean($(id)) })
+    $(id).addEventListener('blur', () => phoneClean($(id)))
+  })
   $('phone').addEventListener('blur', () => { $('phoneErr').textContent = phoneProblem() })
   $('abroad').addEventListener('change', () => { abroadTouched = true; renderDial(); $('phoneErr').textContent = phoneProblem(); update() })
   $('dial').addEventListener('change', () => { renderDial(); $('phoneErr').textContent = phoneProblem(); update() })
