@@ -289,6 +289,12 @@
   .toast.on { opacity: 1; }
   .gate { max-width: 480px; margin: 80px auto; background: var(--card); border-radius: 16px; padding: 24px; text-align: center; }
   .upd { color: var(--sub); font-size: 13px; text-align: right; }
+  /* 集計：月ごとの数の表 */
+  .stmonths { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .stmonths th { font-size: 12px; font-weight: 400; color: var(--sub); text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .stmonths th:first-child, .stmonths td:first-child { text-align: left; white-space: nowrap; }
+  .stmonths td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  .stmonths td small { display: block; font-size: 11px; color: var(--sub); }
 </style>
 </head>
 <body>
@@ -489,7 +495,7 @@
     return name.trim() + '様'
   }
   // ───── 表示の切り替え（日・週・月） ─────
-  const VIEWS = { day: '日', week: '週', month: '月', stats: '月' }
+  const VIEWS = { day: '日', week: '週', month: '月', stats: '月' } // stats は前後のボタンを出さない
   let view = 'day' // 開いたときは、いつも「日」から始める（前に見ていた表示は覚えない）
   let days = {} // 読んだ日の中身（日にち → その日）
   const dow = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).getDay() }
@@ -513,34 +519,36 @@
     document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)))
     const unit = VIEWS[v]
     $('prev').textContent = '◀ 前の' + unit; $('next').textContent = '次の' + unit + ' ▶'
+    ;['prev', 'today', 'next', 'datePick'].forEach((id) => { $(id).hidden = v === 'stats' }) // 集計はぜんぶまとめて出すので、日にちを動かす部品は出さない
     return load()
   }
   $('views').onclick = (ev) => { const b = ev.target.closest('[data-view]'); if (b) setView(b.dataset.view) }
   function step(n) {
-    if (view === 'month' || view === 'stats') { const [y, m] = date.split('-').map(Number); date = ymd(new Date(y, m - 1 + n, 1)) }
+    if (view === 'month') { const [y, m] = date.split('-').map(Number); date = ymd(new Date(y, m - 1 + n, 1)) }
     else date = addDays(date, n * (view === 'week' ? 7 : 1))
     load()
   }
   // ───── 集計（月ごと） ─────
   function loadStats() {
-    const ym = date.slice(0, 7)
-    $('dateLabel').textContent = ym.slice(0, 4) + '年' + Number(ym.slice(5)) + '月の集計'
+    $('dateLabel').textContent = '集計（ぜんぶ）'
     $('slots').hidden = true; $('list').hidden = true; $('closed').hidden = true; $('multi').hidden = false
-    return call('adminStats', ym).then((st) => {
-      if (view !== 'stats' || date.slice(0, 7) !== ym) return
+    return call('adminStats').then((st) => {
+      if (view !== 'stats') return
       const all = st.net.groups + st.phone.groups
       const pct = (n, d) => (d ? Math.round(n / d * 100) : 0)
       const netPct = pct(st.net.groups, all)
       const big = (label, v, extra) => '<div><small>' + label + '</small><b>' + v.groups + '</b><span>組</span><span>' + v.people + '名' + (extra || '') + '</span></div>'
       const src = st.sources.map((x) => '<div><div class="lbl"><span>' + esc(x.name) + '</span><b>' + x.groups + '組（' + pct(x.groups, st.net.groups) + '%）</b></div><div class="bar"><i style="width:' + pct(x.groups, st.net.groups) + '%"></i></div></div>').join('')
       $('multi').innerHTML = '<div class="stats">' +
-        '<div class="stcard"><h3>予約の数（この月に来店する予約）</h3><div class="stbig">' + big('ぜんぶ', { groups: all, people: st.net.people + st.phone.people }) + big('ネット予約', st.net) + big('電話など', st.phone) + '</div>' +
+        '<div class="stcard"><h3>予約の数（' + Number(st.from.slice(5, 7)) + '月' + Number(st.from.slice(8)) + '日からの、ぜんぶの予約）</h3><div class="stbig">' + big('ぜんぶ', { groups: all, people: st.net.people + st.phone.people }) + big('ネット予約', st.net) + big('電話など', st.phone) + '</div>' +
         '<p class="stnote">キャンセル：ネット ' + st.cancelled.net + '件・電話など ' + st.cancelled.phone + '件（上の数には入れていません）' + (st.takeout ? '<br>テイクアウトの注文：' + st.takeout + '件（上の数には入れていません）' : '') + '</p></div>' +
         '<div class="stcard"><h3>ネット予約と電話の割合</h3>' + (all ? '<div class="pie"><div class="disc" data-pct="ネット\n' + netPct + '%" style="background:conic-gradient(var(--accent) 0 ' + netPct + '%, #cfc7ba ' + netPct + '% 100%)"></div>' +
           '<div class="legend"><div><i style="background:var(--accent)"></i>ネット予約　<b>' + st.net.groups + '組（' + netPct + '%）</b></div><div><i style="background:#cfc7ba"></i>電話など　<b>' + st.phone.groups + '組（' + (100 - netPct) + '%）</b></div></div></div>' : '<p class="stnote">この月の予約はまだありません。</p>') +
         '<p class="stnote">「電話など」は、お店がこの画面やカレンダーから入れた予約です。</p></div>' +
-        '<div class="stcard"><h3>ネット予約の経路（どこから来たか）</h3>' + (src ? '<div class="bars">' + src + '</div>' : '<p class="stnote">この月のネット予約はまだありません。</p>') +
+        '<div class="stcard"><h3>ネット予約の経路（どこから来たか）</h3>' + (src ? '<div class="bars">' + src + '</div>' : '<p class="stnote">ネット予約はまだありません。</p>') +
         '<p class="stnote">「記録なし」は、経路の記録を始める前（12/21 より前）に入った予約です。<br>「（自動判定）」は、リンクに目印がなく、アプリの種類などから当てたものです。「不明」は、どこから来たか分からなかったものです。</p></div>' +
+        '<div class="stcard"><h3>月ごとの数（来店する月で分けた数）</h3>' + ((st.months || []).length ? '<table class="stmonths"><tr><th>月</th><th>ぜんぶ</th><th>ネット予約</th><th>電話など</th></tr>' +
+          st.months.map((m) => '<tr><td>' + m.month.slice(0, 4) + '年' + Number(m.month.slice(5)) + '月</td><td><b>' + (m.net.groups + m.phone.groups) + '組</b><small>' + (m.net.people + m.phone.people) + '名</small></td><td><b>' + m.net.groups + '組</b><small>' + m.net.people + '名</small></td><td><b>' + m.phone.groups + '組</b><small>' + m.phone.people + '名</small></td></tr>').join('') + '</table>' : '<p class="stnote">予約はまだありません。</p>') + '</div>' +
         '</div>'
       $('upd').textContent = '更新 ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
     }).catch((e) => toast(e.message))
