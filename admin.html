@@ -295,6 +295,8 @@
   .stmonths th:first-child, .stmonths td:first-child { text-align: left; white-space: nowrap; }
   .stmonths td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--line); }
   .stmonths td small { display: block; font-size: 11px; color: var(--sub); }
+  /* 見るだけの入力らん（編集のときの担当者名） */
+  input[readonly] { background: #eee9e0; color: var(--sub); cursor: default; }
 </style>
 </head>
 <body>
@@ -866,10 +868,11 @@
     $('fDelete').hidden = !e
     ;['fName', 'fPhone', 'fNote', 'fKoagari'].forEach((id) => { $(id).disabled = lock })
     // 担当者の欄は、名前を直せる予約だけ（ネット予約・テイクアウトには出さない）
-    $('fStaffBox').hidden = lock
+    // 新しく入れるときだけ書ける（必須）。編集のときは見るだけで、変えられない。担当者がわからない予約（手書きメモから入れた分など）には、欄を出さない
+    $('fStaffBox').hidden = lock || (!!e && !e.staff)
     $('fStaff').value = (e && e.staff) || ''
-    // 新しく入れるときは必須。前から入っている予約で担当者がわからないもの（手書きメモから入れた分など）は、空のままでも直せる
-    $('fStaffMust').hidden = !!e && !e.staff
+    $('fStaff').readOnly = !!e
+    $('fStaffMust').hidden = !!e
     // 編集のとき：いつ入力された予約か
     $('fOname').hidden = !e || !e.origName; $('fOname').textContent = e && e.origName ? 'お名前（入力のまま）：' + e.origName : ''
     $('fReq').hidden = !e || !e.request; $('fReq').innerHTML = e && e.request ? reqInner(e) : ''
@@ -899,9 +902,9 @@
   $('form').onsubmit = (ev) => {
     ev.preventDefault()
     const form = { date: $('fDate').value, time: f.time, people: Number($('fPeople').value), kids: Number($('fKids').value) || 0, tables: f.tables, name: $('fName').value.trim(), phone: $('fPhone').value.trim(), note: fullNote(), course: f.course, drink: f.drink }
-    if (!$('fStaffBox').hidden) {
+    if (!$('fStaffBox').hidden && !$('fStaff').readOnly) {
       form.staff = $('fStaff').value.trim()
-      if (!form.staff && !$('fStaffMust').hidden) { $('fErr').textContent = '予約を受けた担当者の氏名を入れてください'; $('fStaff').focus(); return }
+      if (!form.staff) { $('fErr').textContent = '予約を受けた担当者の氏名を入れてください'; $('fStaff').focus(); return }
     }
     if (!form.date) { $('fErr').textContent = '日にちを選んでください'; return }
     const tk = !!(f.edit && f.edit.takeout)
