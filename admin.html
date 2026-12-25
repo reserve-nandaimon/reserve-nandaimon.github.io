@@ -297,6 +297,12 @@
   .stmonths td small { display: block; font-size: 11px; color: var(--sub); }
   /* 見るだけの入力らん（編集のときの担当者名） */
   input[readonly] { background: #eee9e0; color: var(--sub); cursor: default; }
+  /* 新着：お客さまがネットで変更・キャンセルした知らせ */
+  .ntag { display: inline-block; font-size: 13px; font-weight: 700; color: #fff; border-radius: 4px; padding: 2px 8px; margin: 0 8px 4px 0; vertical-align: middle; }
+  .ntag.cancel { background: #b3261e; }
+  .ntag.change { background: #1f5fa8; }
+  .news-row.cancel .what > b { text-decoration: line-through; }
+  .nwhy { font-size: 14px; font-weight: 700; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -466,14 +472,17 @@
   let seen = null
   function loadNews() {
     return call('adminNew').then((list) => {
-      const ids = list.map((e) => e.id)
-      if (seen && ids.some((id) => seen.indexOf(id) < 0)) { beep(); toast('新しいネット予約が入りました') }
+      // お客さまがネットで変更・キャンセルした知らせ（notice）は、同じ予約でも別の新着として数える
+      const ids = list.map((e) => e.id + '|' + (e.notice || '') + '|' + (e.noticeAt || ''))
+      const fresh = seen ? list.filter((e, i) => seen.indexOf(ids[i]) < 0) : []
+      if (fresh.length) { beep(); toast(fresh.some((e) => e.notice === 'cancel') ? 'ネット予約のキャンセルがありました' : fresh.some((e) => e.notice === 'change') ? 'ネット予約の変更がありました' : '新しいネット予約が入りました') }
       seen = ids
       $('news').hidden = !list.length
-      $('newsTitle').textContent = '🆕 新着のネット予約　' + list.length + '件'
+      $('newsTitle').textContent = '🆕 新着のネット予約' + (list.some((e) => e.notice) ? '・変更・キャンセル' : '') + '　' + list.length + '件'
       $('newsList').innerHTML = list.map((e) =>
-        '<div class="news-row"><div class="what"><b>' + fmt(e.date) + '　' + esc(e.time) + '　' + esc(nameOf(e)) + onameHtml(e) + '　' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') + '</b>' +
-        '<div class="meta">' + esc(e.title.replace(/^【ネット予約】/, '')) + (e.phone ? '　☎ ' + esc(e.phone) : '') + '　（受付 ' + esc(e.created) + '）</div>' + reqHtml(e) + '</div>' +
+        '<div class="news-row' + (e.notice ? ' ' + e.notice : '') + '"><div class="what">' + (e.notice ? '<span class="ntag ' + e.notice + '">' + (e.notice === 'cancel' ? 'キャンセルになりました' : '変更になりました') + '</span>' : '') + '<b>' + fmt(e.date) + '　' + esc(e.time) + '　' + esc(nameOf(e)) + onameHtml(e) + '　' + (e.takeout ? 'テイクアウト' : (e.people || '?') + '名') + '</b>' +
+        (e.notice ? '<div class="nwhy">' + esc(['お客さまがネットで' + (e.notice === 'cancel' ? '取り消し' : '変更') + (e.noticeAt ? '（' + e.noticeAt + '）' : ''), e.noticeInfo].filter(Boolean).join('　')) + '</div>' : '') +
+        '<div class="meta">' + esc(e.title.replace(/^(【キャンセル】)?【ネット予約】/, '')) + (e.phone ? '　☎ ' + esc(e.phone) : '') + '　（受付 ' + esc(e.created) + '）</div>' + reqHtml(e) + '</div>' +
         '<button class="btn small" data-go="' + e.date + '">この日を見る</button>' +
         '<button class="btn small primary" data-ack="' + esc(e.id) + '">確認した</button></div>').join('')
       document.title = (list.length ? '(' + list.length + ') ' : '') + (LABEL[store] || store) + ' 予約管理'

@@ -230,6 +230,18 @@
   .langs button { font: inherit; font-size: 15px; letter-spacing: .06em; background: none; border: 0; border-bottom: 1px solid transparent; color: var(--on-bg-sub); padding: 4px 2px; cursor: pointer; }
   .langs button[aria-pressed="true"] { color: var(--on-bg); border-bottom-color: var(--on-bg); }
   @media (max-width: 350px) { .langs { gap: 4px 8px; } .langs button { letter-spacing: 0; } } /* せまい画面でも1行に入れる */
+  /* ご予約の変更・キャンセル */
+  .minebtn { display: block; width: 100%; font: inherit; font-size: 14px; letter-spacing: .06em; margin: 0 0 14px; padding: 12px 10px; border: 1px solid var(--on-bg-sub); border-radius: 2px; background: transparent; color: var(--on-bg); cursor: pointer; }
+  .mine-item { border: 1px solid var(--line); border-radius: 2px; background: #fff; padding: 14px; margin-top: 12px; }
+  .mine-item b { display: block; font-size: 18px; letter-spacing: .04em; }
+  .mine-item span { display: block; font-size: 14px; color: var(--sub); margin-top: 2px; }
+  .mine-acts { display: grid; gap: 8px; margin-top: 12px; }
+  #mine .card .btn { font-size: 15px; letter-spacing: .1em; padding: 13px; border: 1px solid var(--ink); margin-top: 14px; }
+  #mine .card .btn.go { border-color: #c5281c; }
+  #mine .mine-acts .btn { margin-top: 0; }
+  .mine-ask { font-size: 14px; margin: 12px 0 0; color: var(--accent); }
+  .mine-now { font-size: 14px; background: var(--paper-2); padding: 10px 12px; border-radius: 2px; margin: 0 0 6px; }
+  #mDate { width: 100%; }
 </style>
 </head>
 <body class="loading picking">
@@ -274,8 +286,46 @@
     <p class="lead" id="lead" data-t="lead">ご来店の人数と日時をお選びください</p>
   </header>
 
+  <!-- ご予約の変更・キャンセル（電話番号でさがす） -->
+  <section id="mine" hidden>
+    <div class="card">
+      <div class="step"><span data-t="mineTitle">ご予約の変更・キャンセル</span></div>
+      <div id="mineFind">
+        <p class="note" data-t="mineLead">ご予約の時に入力した電話番号を入れてください。</p>
+        <label for="mPhone"><span data-t="phone">電話番号</span></label>
+        <div class="telrow">
+          <select id="mDial" aria-label="Country code" hidden></select>
+          <input id="mPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例）090-1234-5678">
+        </div>
+        <label class="check small"><input type="checkbox" id="mAbroad"><span data-t="abroad">日本国外のお客様（海外の電話番号）</span></label>
+        <div class="field-error" id="mineErr"></div>
+        <button class="btn" type="button" id="mineSearch" data-t="mineSearch">予約をさがす</button>
+      </div>
+      <div id="mineList" hidden></div>
+      <div id="mineEdit" hidden>
+        <p class="mine-now" id="mineNow"></p>
+        <p class="note" data-t="mineTo">変更後の内容を選んでください。</p>
+        <label><span data-t="people">人数</span></label>
+        <div class="party">
+          <div><span class="party-k"><span data-t="adults">大人</span></span><select id="mAdults" aria-label="adults"></select></div>
+          <div><span class="party-k"><span data-t="kids">お子さま</span></span><select id="mKids" aria-label="children"></select></div>
+        </div>
+        <label for="mDate"><span data-t="date">日にち</span></label>
+        <input type="date" id="mDate">
+        <label><span data-t="time">時間</span></label>
+        <div class="slots" id="mSlots"></div>
+        <div class="field-error" id="mEditErr"></div>
+        <button class="btn go" type="button" id="mSubmit" data-t="mineSubmit">この内容に変更する</button>
+        <button class="btn" type="button" id="mEditBack" data-t="mineEditBack">もどる</button>
+      </div>
+      <div id="mineDone" hidden></div>
+    </div>
+    <button class="btn second" type="button" id="mineBack" data-t="mineBack">予約の画面にもどる</button>
+  </section>
+
   <!-- 入力 -->
   <form id="form" novalidate>
+    <button type="button" class="minebtn" id="mineOpen" hidden data-t="mineOpen">ご予約の変更・キャンセルはこちら</button>
     <button type="button" class="modeback" id="modeBack" hidden data-t="modeBack">← お席のご予約／テイクアウトを選び直す</button>
     <p class="tophone" id="toPhone" hidden></p>
     <div class="card" id="storeCard">
@@ -388,7 +438,7 @@
       <p class="id-label">RESERVATION NO.</p>
       <div class="id" id="doneId"></div>
       <p class="done-detail" id="doneText"></p>
-      <p class="note" data-t="doneMail" data-html id="doneMail">この画面がご予約の控えです。<br>スクリーンショットなどで保存してください。<br>変更・キャンセルはお電話にてご連絡ください。</p>
+      <p class="note" data-t="doneMail" data-html id="doneMail">この画面がご予約の控えです。<br>スクリーンショットなどで保存してください。<br>変更・キャンセルは、このページの「ご予約の変更・キャンセルはこちら」か、お電話にてお願いいたします。</p>
     </div>
   </section>
 
@@ -410,9 +460,10 @@
       noteOpt: '任意（アレルギー・お子さま連れ など）', req: '必須',
       phNamePh: '例）ヤマダ', phPhone: '例）090-1234-5678', phAbroad: '例）1012345678', abroad: '日本国外のお客様（海外の電話番号）', dialPick: '国・地域', dialOther: 'その他', badDial: '国・地域の番号をお選びください', badAbroad: '電話番号をご確認ください（国の番号のあとの番号を、数字でご入力ください）', phEmail: '例）taro@example.com',
       agree: '上記を確認しました', toConfirm: '確認画面へ', confirmTitle: 'ご予約内容の確認',
+      mineOpen: 'ご予約の変更・キャンセルはこちら', mineTitle: 'ご予約の変更・キャンセル', mineLead: 'ご予約の時に入力した電話番号を入れてください。', mineSearch: '予約をさがす', mineBack: '予約の画面にもどる', mineNone: 'この電話番号のご予約は見つかりませんでした。番号をお確かめいただくか、お電話でお問い合わせください。', mineFound: 'ご予約が見つかりました。', mineChange: '日時・人数を変更する', mineCancel: 'キャンセルする', mineAsk: 'このご予約をキャンセルします。よろしいですか？', mineYes: 'キャンセルする', mineNo: 'やめる', mineNow: '今のご予約', mineTo: '変更後の内容を選んでください。', mineSubmit: 'この内容に変更する', mineEditBack: 'もどる', mineChanged: 'ご予約を変更しました', mineCancelled: 'ご予約をキャンセルしました', mineChangedNote: 'ご来店を心よりお待ちしております。', mineCancelledNote: 'またのご利用をお待ちしております。', minePickTime: '時間をお選びください。', mineOther: 'ほかの電話番号でさがす', mineNeedPhone: '電話番号を入れてください。',
       submit: 'この内容で予約する', sending: '送信しています…', back: '戻って修正する',
       doneTitle: 'ご予約を承りました', doneThanks: 'ご来店を心よりお待ちしております',
-      doneMail: 'この画面がご予約の控えです。<br>スクリーンショットなどで保存してください。<br>変更・キャンセルはお電話にてご連絡ください。',
+      doneMail: 'この画面がご予約の控えです。<br>スクリーンショットなどで保存してください。<br>変更・キャンセルは、このページの「ご予約の変更・キャンセルはこちら」か、お電話にてお願いいたします。',
       title: (n) => esc(n) + '<br>ご予約', docTitle: (n) => n + '｜ご予約', reserveOnly: 'ご予約',
       policy: (fee, late) => '大変恐れ入りますが、ご来店<b>当日のキャンセル</b>につきましては、<b>お1人さまにつき ' + fee.toLocaleString('ja-JP') + '円</b> のキャンセル料をお願いしております。<br>' + (late ? 'また、ご予約のお時間から<b>' + late + '分</b>を過ぎてもご来店いただけない場合は、誠に勝手ながら、お席をほかのお客さまへご案内させていただくことがございます。<br>' : '') + 'ご予定が変わられた際は、お手数ですが、お早めにお電話にてお知らせいただけますと幸いです。<br>何卒ご理解のほど、よろしくお願い申し上げます。',
       week: '日月火水木金土', calTitle: (y, m) => y + '年 ' + m + '月', prev: '前の月', next: '次の月',
@@ -453,9 +504,10 @@
       noteOpt: 'Optional (allergies, children, etc.)', req: 'Required',
       phNamePh: 'e.g. John Smith', phPhone: 'e.g. 090-1234-5678', phAbroad: 'e.g. 5551234567', abroad: 'My phone number is from outside Japan', dialPick: 'Country', dialOther: 'Other', badDial: 'Please choose your country code', badAbroad: 'Please check the phone number (digits only, after the country code)', phEmail: 'e.g. name@example.com',
       agree: 'I have read and agree to the above', toConfirm: 'Review reservation', confirmTitle: 'Please review your reservation',
+      mineOpen: 'Change or cancel a reservation', mineTitle: 'Change or cancel a reservation', mineLead: 'Enter the phone number you used when booking.', mineSearch: 'Find my reservation', mineBack: 'Back to booking', mineNone: 'We could not find a reservation for this phone number. Please check the number or call us.', mineFound: 'We found your reservation.', mineChange: 'Change date, time or guests', mineCancel: 'Cancel reservation', mineAsk: 'This reservation will be cancelled. Are you sure?', mineYes: 'Yes, cancel it', mineNo: 'Keep it', mineNow: 'Current reservation', mineTo: 'Choose the new details.', mineSubmit: 'Confirm change', mineEditBack: 'Back', mineChanged: 'Your reservation has been changed', mineCancelled: 'Your reservation has been cancelled', mineChangedNote: 'We look forward to welcoming you.', mineCancelledNote: 'We hope to see you another time.', minePickTime: 'Please choose a time.', mineOther: 'Search with another number', mineNeedPhone: 'Please enter your phone number.',
       submit: 'Confirm reservation', sending: 'Sending…', back: 'Go back and edit',
       doneTitle: 'Your reservation is confirmed', doneThanks: 'We look forward to welcoming you',
-      doneMail: 'This screen is your reservation record.<br>Please save it, for example with a screenshot.<br>To change or cancel, please contact us by phone.',
+      doneMail: 'This screen is your reservation record.<br>Please save it, for example with a screenshot.<br>To change or cancel, use “Change or cancel a reservation” on this page, or call us.',
       title: (n) => esc(n) + '<span class="t2">Reservation</span>', docTitle: (n) => n + ' | Reservation', reserveOnly: 'Reservation',
       policy: (fee, late) => 'We are sorry to ask, but for <b>same-day cancellations</b> we kindly request a cancellation fee of <b>¥' + fee.toLocaleString('en-US') + ' per person</b>.<br>' + (late ? 'If you have not arrived <b>' + late + ' minutes</b> after your reservation time, we may need to offer your table to other guests.<br>' : '') + 'If your plans change, we would be grateful if you could let us know by phone as early as possible.<br>Thank you very much for your understanding.',
       week: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], calTitle: (y, m) => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1] + ' ' + y, prev: 'Previous month', next: 'Next month',
@@ -496,9 +548,10 @@
       noteOpt: '选填（过敏、带儿童等）', req: '必填',
       phNamePh: '例：王小明', phPhone: '例：090-1234-5678', phAbroad: '例：13800000000', abroad: '日本以外的电话号码', dialPick: '国家/地区', dialOther: '其他', badDial: '请选择国家/地区代码', badAbroad: '请确认电话号码（请在国家代码之后输入数字）', phEmail: '例：name@example.com',
       agree: '我已确认上述内容', toConfirm: '确认预约内容', confirmTitle: '请确认预约内容',
+      mineOpen: '更改或取消预约', mineTitle: '更改或取消预约', mineLead: '请输入预约时填写的电话号码。', mineSearch: '查询预约', mineBack: '返回预约页面', mineNone: '未找到该电话号码的预约。请确认号码，或致电咨询。', mineFound: '已找到您的预约。', mineChange: '更改日期・时间・人数', mineCancel: '取消预约', mineAsk: '将取消此预约，确定吗？', mineYes: '确定取消', mineNo: '不取消', mineNow: '当前预约', mineTo: '请选择更改后的内容。', mineSubmit: '确认更改', mineEditBack: '返回', mineChanged: '预约已更改', mineCancelled: '预约已取消', mineChangedNote: '期待您的光临。', mineCancelledNote: '期待您下次光临。', minePickTime: '请选择时间。', mineOther: '用其他号码查询', mineNeedPhone: '请输入电话号码。',
       submit: '确认预约', sending: '正在提交…', back: '返回修改',
       doneTitle: '预约成功', doneThanks: '期待您的光临',
-      doneMail: '本页面即为您的预约凭证。<br>请截图保存。<br>如需更改或取消，请致电联系我们。',
+      doneMail: '本页面即为您的预约凭证。<br>请截图保存。<br>如需更改或取消，请使用本页面的“更改或取消预约”，或致电联系我们。',
       title: (n) => esc(n) + '<br>预约', docTitle: (n) => n + '｜预约', reserveOnly: '预约',
       policy: (fee, late) => '非常抱歉，<b>到店当天取消</b>预约时，需请您承担<b>每位 ' + fee.toLocaleString('en-US') + ' 日元</b>的取消费。<br>' + (late ? '另外，如超过预约时间<b>' + late + '分钟</b>仍未到店，座位可能会安排给其他客人，敬请谅解。<br>' : '') + '如行程有变，烦请尽早致电告知。<br>感谢您的理解与配合。',
       week: '日一二三四五六', calTitle: (y, m) => y + '年 ' + m + '月', prev: '上个月', next: '下个月',
@@ -539,9 +592,10 @@
       noteOpt: '選填（過敏、帶兒童等）', req: '必填',
       phNamePh: '例：王小明', phPhone: '例：090-1234-5678', phAbroad: '例：912345678', abroad: '日本以外的電話號碼', dialPick: '國家/地區', dialOther: '其他', badDial: '請選擇國家/地區代碼', badAbroad: '請確認電話號碼（請在國碼之後輸入數字）', phEmail: '例：name@example.com',
       agree: '我已確認上述內容', toConfirm: '確認預約內容', confirmTitle: '請確認預約內容',
+      mineOpen: '更改或取消預約', mineTitle: '更改或取消預約', mineLead: '請輸入預約時填寫的電話號碼。', mineSearch: '查詢預約', mineBack: '返回預約頁面', mineNone: '找不到該電話號碼的預約。請確認號碼，或來電洽詢。', mineFound: '已找到您的預約。', mineChange: '更改日期・時間・人數', mineCancel: '取消預約', mineAsk: '將取消此預約，確定嗎？', mineYes: '確定取消', mineNo: '不取消', mineNow: '目前的預約', mineTo: '請選擇更改後的內容。', mineSubmit: '確認更改', mineEditBack: '返回', mineChanged: '預約已更改', mineCancelled: '預約已取消', mineChangedNote: '期待您的光臨。', mineCancelledNote: '期待您下次光臨。', minePickTime: '請選擇時間。', mineOther: '用其他號碼查詢', mineNeedPhone: '請輸入電話號碼。',
       submit: '確認預約', sending: '正在送出…', back: '返回修改',
       doneTitle: '預約成功', doneThanks: '期待您的光臨',
-      doneMail: '本頁面即為您的預約憑證。<br>請截圖保存。<br>如需更改或取消，請來電聯繫我們。',
+      doneMail: '本頁面即為您的預約憑證。<br>請截圖保存。<br>如需更改或取消，請使用本頁面的「更改或取消預約」，或來電聯繫我們。',
       title: (n) => esc(n) + '<br>預約', docTitle: (n) => n + '｜預約', reserveOnly: '預約',
       policy: (fee, late) => '非常抱歉，<b>到店當天取消</b>預約時，需請您負擔<b>每位 ' + fee.toLocaleString('en-US') + ' 日圓</b>的取消費。<br>' + (late ? '另外，如超過預約時間<b>' + late + '分鐘</b>仍未到店，座位可能會安排給其他客人，敬請見諒。<br>' : '') + '如行程有變，煩請儘早來電告知。<br>感謝您的理解與配合。',
       week: '日一二三四五六', calTitle: (y, m) => y + '年 ' + m + '月', prev: '上個月', next: '下個月',
@@ -599,6 +653,8 @@
     [/^お席（テーブルの数）/, { en: 'Please choose your seating.', 'zh-Hans': '请选择座位。', 'zh-Hant': '請選擇座位。' }],
     [/^ご注文の数を選んで/, { en: 'Please choose the quantity.', 'zh-Hans': '请选择数量。', 'zh-Hant': '請選擇數量。' }],
     [/^コースを選んで/, { en: 'Please choose a course.', 'zh-Hans': '请选择套餐。', 'zh-Hant': '請選擇套餐。' }],
+    [/^ご予約が見つかりませんでした/, { en: 'We could not find that reservation. Please call us.', 'zh-Hans': '未找到该预约，请致电咨询。', 'zh-Hant': '找不到該預約，請來電洽詢。' }],
+    [/^ご予約の内容が、今と同じ/, { en: 'The details are the same as your current reservation.', 'zh-Hans': '内容与当前预约相同。', 'zh-Hant': '內容與目前的預約相同。' }],
     [/^通信できませんでした/, { en: T.en.netErr, 'zh-Hans': T['zh-Hans'].netErr, 'zh-Hant': T['zh-Hant'].netErr }],
   ]
   const FALLBACK = { en: 'Could not complete the request. Please check your entries and try again.', 'zh-Hans': '无法完成操作，请确认输入内容后重试。', 'zh-Hant': '無法完成操作，請確認輸入內容後重試。' }
@@ -649,6 +705,14 @@
     return new Promise((resolve) => google.script.url.getLocation((loc) => resolve(loc.parameter || {})))
   }
   const demo = {
+    // お試し表示：どの電話番号でも、見本の予約を1件返す（0000 を含む番号は「見つからない」）
+    findMyReservations(store, phone) {
+      if (/0000/.test(phone)) return []
+      const d = new Date(); d.setDate(d.getDate() + 5)
+      return [{ id: 'DEMO-0001', date: ymd(d), time: '17:00', people: 3, kids: 1, tables: 1, course: store === '南大門' ? 'tokusen' : '', drink: store === '南大門' }]
+    },
+    cancelMyReservation(store, phone, id) { return { id } },
+    changeMyReservation(form) { return form },
     getConfig() {
       const t = new Date(); const today = ymd(t); t.setDate(t.getDate() + 60)
       const en = { 南大門: 'Yakiniku Nandaimon Shinmachi', 帆立家: 'Aomori Hotateya', 柿源: 'Unagi Kakigen' }
@@ -703,33 +767,38 @@
     const rest = DIALS.filter((d) => TOP_DIALS.indexOf(d[0]) < 0).map((d) => [d, regionName(d[0])]).sort((x, y) => x[1].localeCompare(y[1], state.lang)).map((x) => x[0])
     return top.map(opt).join('') + '<option disabled>──────────</option>' + rest.map(opt).join('')
   }
-  function renderDial() {
-    const sel = $('dial'); const keep = sel.options.length ? sel.value : guessRegion()
+  // 電話番号の欄は2か所（予約の入力と、変更・キャンセルでさがす所）。同じしくみを、欄の id を変えて使う
+  const TEL_MAIN = { phone: 'phone', dial: 'dial', abroad: 'abroad' }, TEL_MINE = { phone: 'mPhone', dial: 'mDial', abroad: 'mAbroad' }
+  function renderDial() { renderDialOf(TEL_MAIN); renderDialOf(TEL_MINE) }
+  function renderDialOf(f) {
+    const sel = $(f.dial); const keep = sel.options.length ? sel.value : guessRegion()
     sel.innerHTML = '<option value="">' + esc(t('dialPick')) + '</option>' + dialOptions() + '<option value="other">🌐 ' + esc(t('dialOther')) + '</option>'
     sel.value = keep
     // 日本語以外の画面では、はじめから海外の番号の入力にしておく（日本の番号の人はチェックを外す）
-    if (!abroadTouched) $('abroad').checked = state.lang !== 'ja'
-    const on = $('abroad').checked
+    if (!abroadTouched) $(f.abroad).checked = state.lang !== 'ja'
+    const on = $(f.abroad).checked
     sel.hidden = !on
-    $('phone').placeholder = !on ? t('phPhone') : sel.value === 'other' ? '+__ ________' : t('phAbroad')
+    $(f.phone).placeholder = !on ? t('phPhone') : sel.value === 'other' ? '+__ ________' : t('phAbroad')
   }
   // 送る電話番号。海外の番号は「+国の番号＋番号（先頭の0は取る）」にまとめる
-  function phoneValue() {
-    const raw = $('phone').value.trim().normalize('NFKC')
-    if (!$('abroad').checked || !raw) return raw
-    const d = DIALS.find((x) => x[0] === $('dial').value)
+  function phoneValue(f) {
+    f = f || TEL_MAIN
+    const raw = $(f.phone).value.trim().normalize('NFKC')
+    if (!$(f.abroad).checked || !raw) return raw
+    const d = DIALS.find((x) => x[0] === $(f.dial).value)
     if (!d) return raw
     if (/^(\+|00)/.test(raw.replace(/[^\d+]/g, ''))) return raw // 国の番号から入れてくれたときは、そのまま
     return '+' + d[1] + raw.replace(/\D/g, '').replace(/^0+/, '')
   }
   // 電話番号のまちがい（なければ空）
-  function phoneProblem() {
-    const raw = $('phone').value.trim()
+  function phoneProblem(f) {
+    f = f || TEL_MAIN
+    const raw = $(f.phone).value.trim()
     if (!raw) return ''
-    if ($('abroad').checked) {
-      if (!$('dial').value) return t('badDial')
-      const p = phoneValue().replace(/[^\d+]/g, '')
-      return (/^\+\d{8,15}$/.test(p) || /^00\d{8,15}$/.test(p)) ? '' : ($('dial').value === 'other' ? t('badPhone') : t('badAbroad'))
+    if ($(f.abroad).checked) {
+      if (!$(f.dial).value) return t('badDial')
+      const p = phoneValue(f).replace(/[^\d+]/g, '')
+      return (/^\+\d{8,15}$/.test(p) || /^00\d{8,15}$/.test(p)) ? '' : ($(f.dial).value === 'other' ? t('badPhone') : t('badAbroad'))
     }
     return phoneOk(raw) ? '' : t('badPhone')
   }
@@ -772,6 +841,7 @@
     ;['phone', 'name'].forEach((id) => { if ($(id + 'Err').textContent) $(id).dispatchEvent(new Event('blur')) })
     if (!$('confirm').hidden) showSummary()
     if (!$('done').hidden) showDoneText()
+    if (!$('mine').hidden) mineShow()
     $('formErr').textContent = ''; $('submitErr').textContent = ''
     if (state.notOpen) showNotOpen()
   }
@@ -782,6 +852,7 @@
   }
   document.querySelectorAll('#langs button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang) })
   function showTitle() {
+    $('mineOpen').hidden = !state.store
     if (state.store) {
       $('title').innerHTML = t('title')(storeLabel(state.store))
       $('title').classList.toggle('long', storeLabel(state.store).length > 12)
@@ -1346,6 +1417,129 @@
     $('form').hidden = true; $('lead').hidden = true; $('confirm').hidden = false
     window.scrollTo(0, 0)
   })
+  // ───── ご予約の変更・キャンセル ─────
+  // 電話番号でさがす → 出てきた予約を「変更」か「キャンセル」。お名前は出さない（番号を知っているだけの人に見せないため）
+  const mine = { view: 'find', phone: '', list: [], cur: null, ask: '', time: '', tables: 0, slots: null, closedMsg: '', done: null, busy: false }
+  function mineItemText(x) {
+    const parts = [peopleText({ people: x.people, kids: x.kids, adults: x.people - x.kids })]
+    const c = x.course && storeCourses().find((y) => y.id === x.course)
+    if (c) parts.push(courseName(c) + (x.drink && storeConf().drink ? t('withDrink')(storeConf().drink.minutes) : ''))
+    return parts.join(t('sep'))
+  }
+  function mineWhen(x) { return fmtDate(x.date) + ' ' + x.time }
+  function mineShow() {
+    const v = mine.view
+    $('mineFind').hidden = v !== 'find'; $('mineList').hidden = v !== 'list'; $('mineEdit').hidden = v !== 'edit'; $('mineDone').hidden = v !== 'done'
+    if (v === 'list') {
+      $('mineList').innerHTML = (mine.list.length ? '<p class="note">' + esc(t('mineFound')) + '</p>' + mine.list.map((x) =>
+        '<div class="mine-item"><b>' + esc(mineWhen(x)) + '</b><span>' + esc(mineItemText(x)) + '</span>' +
+        (mine.ask === x.id
+          ? '<p class="mine-ask">' + esc(t('mineAsk')) + '</p><div class="mine-acts"><button type="button" class="btn go" data-myes="' + esc(x.id) + '">' + esc(t('mineYes')) + '</button><button type="button" class="btn" data-mno="1">' + esc(t('mineNo')) + '</button></div>'
+          : '<div class="mine-acts"><button type="button" class="btn" data-mchange="' + esc(x.id) + '">' + esc(t('mineChange')) + '</button><button type="button" class="btn" data-mcancel="' + esc(x.id) + '">' + esc(t('mineCancel')) + '</button></div>') +
+        '</div>').join('') : '<p class="note">' + esc(t('mineNone')) + '</p>') +
+        '<div class="field-error" id="mineListErr"></div><button type="button" class="btn" data-mother="1">' + esc(t('mineOther')) + '</button>'
+    }
+    if (v === 'edit') { $('mineNow').textContent = t('mineNow') + '：' + mineWhen(mine.cur) + t('sep') + mineItemText(mine.cur); mineParty(); mineSlots() }
+    if (v === 'done') {
+      const d = mine.done
+      $('mineDone').innerHTML = '<div class="done" style="padding:20px 0 6px"><div class="mark"></div><h2 style="font-size:20px">' + esc(t(d.kind === 'cancel' ? 'mineCancelled' : 'mineChanged')) + '</h2>' +
+        '<p class="done-detail">' + [storeLabel(state.store), mineWhen(d)].map((x) => '<span style="white-space:nowrap">' + esc(x) + '</span>').join(t('doneSep') || t('sep')) + (d.kind === 'cancel' ? '' : '<br>' + esc(mineItemText(d))) + '</p>' +
+        '<p class="note">' + esc(t(d.kind === 'cancel' ? 'mineCancelledNote' : 'mineChangedNote')) + '</p></div>'
+    }
+  }
+  function mineGo(view) { mine.view = view; mine.ask = ''; mineShow(); $('mine').scrollIntoView({ block: 'start' }) }
+  $('mineOpen').onclick = () => { $('form').hidden = true; $('lead').hidden = true; $('mine').hidden = false; $('mineErr').textContent = ''; mineGo('find') }
+  $('mineBack').onclick = () => { $('mine').hidden = true; $('form').hidden = false; $('lead').hidden = false; window.scrollTo(0, 0) }
+  $('mAbroad').addEventListener('change', () => { abroadTouched = true; renderDialOf(TEL_MINE); $('mineErr').textContent = phoneProblem(TEL_MINE) })
+  $('mDial').addEventListener('change', () => { renderDialOf(TEL_MINE); $('mineErr').textContent = phoneProblem(TEL_MINE) })
+  function mineSearch() {
+    if (mine.busy) return
+    const bad = !$('mPhone').value.trim() ? t('mineNeedPhone') : phoneProblem(TEL_MINE)
+    $('mineErr').textContent = bad
+    if (bad) return
+    mine.phone = phoneValue(TEL_MINE); mine.busy = true; $('mineSearch').disabled = true; $('mineSearch').textContent = t('checking')
+    call('findMyReservations', state.store, mine.phone).then((list) => { mine.list = list || []; mineGo('list') })
+      .catch((e) => { $('mineErr').textContent = tr(e.message) })
+      .then(() => { mine.busy = false; $('mineSearch').disabled = false; $('mineSearch').textContent = t('mineSearch') })
+  }
+  $('mineSearch').onclick = mineSearch
+  $('mPhone').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); mineSearch() } })
+  $('mineList').onclick = (ev) => {
+    const q = (k) => ev.target.closest('[data-' + k + ']')
+    if (q('mother')) return mineGo('find')
+    if (q('mno')) { mine.ask = ''; return mineShow() }
+    if (q('mcancel')) { mine.ask = q('mcancel').dataset.mcancel; return mineShow() }
+    if (q('myes')) {
+      if (mine.busy) return
+      const x = mine.list.find((y) => y.id === q('myes').dataset.myes); const b = q('myes')
+      mine.busy = true; b.disabled = true; b.textContent = t('sending')
+      return call('cancelMyReservation', state.store, mine.phone, x.id).then(() => { mine.done = Object.assign({ kind: 'cancel' }, x); mineGo('done') })
+        .catch((e) => { mine.ask = ''; mineShow(); $('mineListErr').textContent = tr(e.message) })
+        .then(() => { mine.busy = false })
+    }
+    if (q('mchange')) {
+      mine.cur = mine.list.find((y) => y.id === q('mchange').dataset.mchange)
+      mine.time = mine.cur.time; mine.tables = mine.cur.tables; mine.slots = null; mine.closedMsg = ''
+      $('mDate').min = state.config.minDate; $('mDate').max = state.config.maxDate; $('mDate').value = mine.cur.date
+      $('mAdults').innerHTML = ''; $('mKids').innerHTML = ''; $('mEditErr').textContent = ''
+      fillSelect($('mAdults'), 1, storeConf().maxPartySize, mine.cur.people - mine.cur.kids, t('guests'))
+      mineGo('edit'); mineLoad()
+    }
+  }
+  function mineParty() {
+    const max = storeConf().maxPartySize
+    let a = Number($('mAdults').value) || 1, k = Number($('mKids').value || mine.cur.kids) || 0
+    a = Math.min(a, max); k = Math.min(k, max - a)
+    fillSelect($('mAdults'), 1, max - k, a, t('guests')); fillSelect($('mKids'), 0, max - a, k, t('guests'))
+  }
+  function minePeople() { return Number($('mAdults').value) + Number($('mKids').value) }
+  // 変更後に使うテーブルの数（予約の入力と同じ数え方。5名で1か2を選ぶお店は、今のままか、ゆったりの2）
+  function mineNeed(date) {
+    const s = storeConf(); const n = minePeople()
+    if (!s.tableSize) return 0
+    if (s.snugChoice && n === s.tableSize + 1) return n === mine.cur.people && (mine.cur.tables === 1 || mine.cur.tables === 2) ? mine.cur.tables : 2
+    const c = mine.cur.course && (s.courses || []).find((x) => x.id === mine.cur.course)
+    let size = s.tableSize
+    if (c && c.tableSize) size = c.tableSize
+    else if (s.busyTableSize && date) { const [y, m, d] = date.split('-').map(Number); if (s.busyWeekdays.indexOf(new Date(y, m - 1, d).getDay()) >= 0 || s.busyDates.indexOf(date) >= 0) size = s.busyTableSize }
+    return Math.ceil(n / size)
+  }
+  function mineFits(sl) {
+    if (sl.past) return false
+    if ($('mDate').value === mine.cur.date && sl.time === mine.cur.time) return true // 今の自分の枠（空きは、送った時にお店の側で確かめる）
+    return sl.tables == null ? sl.left >= minePeople() : sl.tables >= mineNeed($('mDate').value)
+  }
+  function mineSlots() {
+    const box = $('mSlots')
+    if (mine.closedMsg) { box.innerHTML = '<p class="note">' + esc(tr(mine.closedMsg)) + '</p>'; return }
+    if (!mine.slots) { box.innerHTML = '<p class="note">' + esc(t('checking')) + '</p>'; return }
+    if (!mine.slots.length) { box.innerHTML = '<p class="note">' + esc(t('noOnline')) + '</p>'; return }
+    if (mine.time && !mine.slots.some((x) => x.time === mine.time && mineFits(x))) mine.time = ''
+    box.innerHTML = mine.slots.map((x) => '<button type="button" class="chip" data-mtime="' + x.time + '"' + (mineFits(x) ? '' : ' disabled') + ' aria-pressed="' + (x.time === mine.time) + '">' + x.time + '<small>' + esc(x.past ? t('sPast') : mineFits(x) ? t('sOk') : t('sFull')) + '</small></button>').join('')
+  }
+  let mineSeq = 0
+  function mineLoad() {
+    const date = $('mDate').value; const seq = ++mineSeq
+    mine.slots = null; mine.closedMsg = ''; mineSlots()
+    if (!date) return
+    call('getAvailability', state.store, date).then((res) => { if (seq !== mineSeq) return; mine.closedMsg = res.closed ? res.message : ''; mine.slots = res.slots || []; mineSlots() })
+      .catch((e) => { if (seq !== mineSeq) return; mine.closedMsg = e.message; mineSlots() })
+  }
+  $('mDate').addEventListener('change', () => { $('mEditErr').textContent = ''; mineLoad() })
+  ;['mAdults', 'mKids'].forEach((id) => $(id).addEventListener('change', () => { $('mEditErr').textContent = ''; mineParty(); mineSlots() }))
+  $('mSlots').onclick = (ev) => { const b = ev.target.closest('[data-mtime]'); if (!b || b.disabled) return; mine.time = b.dataset.mtime; $('mEditErr').textContent = ''; mineSlots() }
+  $('mEditBack').onclick = () => mineGo('list')
+  $('mSubmit').onclick = () => {
+    if (mine.busy) return
+    if (!$('mDate').value) { $('mEditErr').textContent = t('needDate'); return }
+    if (!mine.time) { $('mEditErr').textContent = t('minePickTime'); return }
+    const form = { store: state.store, phone: mine.phone, id: mine.cur.id, date: $('mDate').value, time: mine.time, people: minePeople(), adults: Number($('mAdults').value), kids: Number($('mKids').value), tables: mineNeed($('mDate').value) }
+    mine.busy = true; $('mSubmit').disabled = true; $('mSubmit').textContent = t('sending')
+    call('changeMyReservation', form).then(() => { mine.done = Object.assign({}, mine.cur, { kind: 'change', date: form.date, time: form.time, people: form.people, kids: form.kids }); mineGo('done') })
+      .catch((e) => { $('mEditErr').textContent = tr(e.message) })
+      .then(() => { mine.busy = false; $('mSubmit').disabled = false; $('mSubmit').textContent = t('mineSubmit') })
+  }
+
   // iPhone は、押せない所（白い枠の中の文字など）を2回つづけてタップすると、上の touch-action だけでは拡大してしまう。
   // そこで、押せない所での2回めのタップだけを止める。ボタンや入力らんは止めない（つづけて押せるように）
   { let last = 0, lx = 0, ly = 0
